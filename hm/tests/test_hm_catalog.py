@@ -92,7 +92,7 @@ def test_build_is_deterministic():
 def test_hm_payload():
     pytest.importorskip("qdrant_client")
     from datn.retrieval import schema as S
-    from datn.retrieval.hm_indexer import hm_payload
+    from datn.indexing.hm_indexer import hm_payload
 
     row = {
         "product_id": 7, "item_id": "0000000007", "name": "Strap top – Black", "category_id": 2, "category_slug": "ao", "price_vnd": 349000.0,
@@ -102,14 +102,14 @@ def test_hm_payload():
     p = hm_payload(row)
     assert p[S.P_PRODUCT_ID] == 7 and p[S.P_ITEM_ID] == "0000000007" and p[S.P_PRICE_ESTIMATED] is True
     assert p[S.P_COLOUR] == "Black" and p[S.P_PRODUCT_TYPE] == "Vest top" and p[S.P_SOLD_28D] == 12 and p[S.P_AUDIENCE] == "women"
-    assert S.P_BRAND not in p and S.P_AVG_RATING not in p            # no brand in H&M; rating comes with the review step
+    assert S.P_AVG_RATING not in p                                   # the rating comes with the review step
     assert S.P_PRODUCT_GROUP not in p                                # missing facets are dropped, not stored as null
 
 
 def test_review_payload_and_stats():
     pytest.importorskip("qdrant_client")
     from datn.retrieval import schema as S
-    from datn.retrieval.hm_indexer import product_review_stats, review_payload
+    from datn.indexing.hm_indexer import product_review_stats, review_payload
 
     p = review_payload({"product_id": 3, "item_id": "0000000003", "rating": 4, "helpful_vote": None, "verified_purchase": 1,
                         "review_title": "", "review_text": "Nice fit", "source_item_id": "B00X", "match_score": 0.71234567})

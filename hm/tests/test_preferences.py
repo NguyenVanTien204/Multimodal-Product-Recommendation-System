@@ -145,9 +145,9 @@ def test_session_records_events_and_skips_back_to_back_duplicates():
 # ---- orchestrator wiring (fakes) -----------------------------------------------------------
 def _payload(i):
     return {
-        S.P_PRODUCT_ID: i, S.P_ITEM_ID: f"S{i}", S.P_TITLE: f"Item {i}", S.P_BRAND: "Acme", S.P_CATEGORY: "Tops",
+        S.P_PRODUCT_ID: i, S.P_ITEM_ID: f"S{i}", S.P_TITLE: f"Item {i}", S.P_PRODUCT_TYPE: "Tops",
         S.P_PRICE: 100_000.0 + i, S.P_PRICE_ESTIMATED: False, S.P_AVG_RATING: 4.0, S.P_REVIEW_COUNT: 0,
-        S.P_DESCRIPTION: "d", S.P_FEATURES: "f",
+        S.P_DESCRIPTION: "d",
     }
 
 

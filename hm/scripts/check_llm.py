@@ -50,11 +50,11 @@ def make_llm() -> OpenAICompatLLM:
     )
 
 
-def product(pid: int, sku: str, title: str, brand: str, price: float, estimated: bool, rating: float, n: int) -> tuple[int, dict]:
+def product(pid: int, sku: str, title: str, price: float, estimated: bool, rating: float, n: int) -> tuple[int, dict]:
     return pid, {
-        S.P_ITEM_ID: sku, S.P_TITLE: title, S.P_BRAND: brand, S.P_CATEGORY: "Shoes", S.P_PRICE: price,
+        S.P_ITEM_ID: sku, S.P_TITLE: title, S.P_PRODUCT_TYPE: "Shoes", S.P_PRICE: price,
         S.P_PRICE_ESTIMATED: estimated, S.P_AVG_RATING: rating, S.P_REVIEW_COUNT: n,
-        S.P_DESCRIPTION: "Lightweight everyday running shoe with breathable mesh upper.", S.P_FEATURES: "Mesh upper; rubber outsole",
+        S.P_DESCRIPTION: "Lightweight everyday running shoe with breathable mesh upper and a rubber outsole.",
     }
 
 
@@ -66,8 +66,8 @@ def sample_context(injection: bool = False) -> EvidenceContext:
         2: [Review(3, 2, 4.0, 1, "Solid", "Good value for the price, sole wore out after a year.", 0.5)],
     }
     return EvidenceContext.build(
-        [product(1, "B0AAA", "Acme Trail Runner Men's Running Shoe, Black", "Acme", 1_250_000, False, 4.4, 12),
-         product(2, "B0BBB", "Zed Road Racer Men's Sneaker", "Zed", 890_000, True, 4.0, 5)],
+        [product(1, "B0AAA", "Acme Trail Runner Men's Running Shoe, Black", 1_250_000, False, 4.4, 12),
+         product(2, "B0BBB", "Zed Road Racer Men's Sneaker", 890_000, True, 4.0, 5)],
         reviews,
         user_thresholds=[1_500_000],
     )

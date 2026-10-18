@@ -27,14 +27,11 @@ class ProductFact:
     product_id: int
     sku: str
     title: str
-    brand: str | None
-    category: str | None
     price: float | None
     price_estimated: bool
     avg_rating: float | None
     review_count: int
     description: str | None
-    features: str | None
     image_url: str | None = None
     audience: str | None = None  # H&M: women | men | divided | kids | baby | other
     colour: str | None = None
@@ -48,14 +45,11 @@ class ProductFact:
             product_id=product_id,
             sku=str(payload.get(S.P_ITEM_ID, "")),
             title=str(payload.get(S.P_TITLE, "")),
-            brand=payload.get(S.P_BRAND),
-            category=payload.get(S.P_CATEGORY),
             price=payload.get(S.P_PRICE),
             price_estimated=bool(payload.get(S.P_PRICE_ESTIMATED, False)),
             avg_rating=payload.get(S.P_AVG_RATING),
             review_count=int(payload.get(S.P_REVIEW_COUNT, 0) or 0),
             description=payload.get(S.P_DESCRIPTION),
-            features=payload.get(S.P_FEATURES),
             image_url=payload.get(S.P_IMAGE_URL),
             audience=payload.get(S.P_AUDIENCE),
             colour=payload.get(S.P_COLOUR),
@@ -101,23 +95,19 @@ class EvidenceContext:
         return ctx
 
     # ---- prompt rendering --------------------------------------------------------
-    def render(self, max_desc: int = 450, max_feat: int = 300) -> str:
+    def render(self, max_desc: int = 450) -> str:
         lines: list[str] = []
         for note in self.extras:
             lines.append(f"[NOTE] {note}")
         for fact in self.products:
             lines.append(f"[{fact.tag}] {fact.title}")
-            if fact.brand:
-                lines.append(f"  - Thương hiệu: {fact.brand}")
-            lines.append(f"  - Loại: {fact.product_type or fact.category or 'không rõ'}")
+            lines.append(f"  - Loại: {fact.product_type or 'không rõ'}")
             if fact.colour:
                 lines.append(f"  - Màu: {fact.colour}")
             if fact.audience:
                 lines.append(f"  - Dành cho: {AUDIENCE_VI.get(fact.audience, fact.audience)}")
             lines.append(f"  - Giá: {fact.price_text()}")
             lines.append(f"  - Đánh giá tổng hợp: {fact.rating_text()}")
-            if fact.features:
-                lines.append(f"  - Đặc điểm: {fact.features[:max_feat]}")
             if fact.description:
                 lines.append(f"  - Mô tả: {fact.description[:max_desc]}")
             for rtag, rev in self.reviews.get(fact.tag, []):

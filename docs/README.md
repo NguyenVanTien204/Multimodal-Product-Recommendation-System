@@ -41,7 +41,7 @@
 9. [Đánh giá thực nghiệm User Tower (bản nhận xét thô)](../legacy/docs/evaluate/user_tower.md)
 
 ### D. Hệ thống: vector DB, RAG, web (hiện dựng trên dữ liệu Amazon)
-10. [Thiết kế cơ sở dữ liệu vector (Qdrant)](../hm/docs/qdrant_vector_db_design.md)
+10. [Thiết kế cơ sở dữ liệu vector (Qdrant)](../legacy/docs/qdrant_vector_db_design.md)
 11. [Chatbot RAG gợi ý & tìm kiếm sản phẩm](../hm/docs/rag_chatbot_design.md)
 12. [Thiết kế web / marketplace](../hm/docs/web/README.md)
 

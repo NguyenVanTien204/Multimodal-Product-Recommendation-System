@@ -94,7 +94,7 @@ def rag_payload(ids):
     return {
         "session_id": "s-1", "reply": "Đây là gợi ý [P1]", "action": "search", "lang": "vi",
         "products": [
-            {"product_id": i, "score": 0.5, "brand": "Acme", "price_estimated": i == 2, "avg_rating": 4.5, "review_count": 3,
+            {"product_id": i, "score": 0.5, "price_estimated": i == 2, "avg_rating": 4.5, "review_count": 3,
              "reasons": ["khớp mô tả"], "evidence": [{"tag": "R1.1", "review_id": 9, "rating": 5.0, "helpful_vote": 2, "title": "t", "text": "great", "relevance": 0.7}]}
             for i in ids
         ],
@@ -122,7 +122,7 @@ def test_forwards_action_and_filters(env, monkeypatch):
     env.post("/chat", json={"action": {"type": "explain", "product_id": 1}, "filters": {"max_price": 100000}})
     payload = sent[0][1]
     assert payload["action"] == {"type": "explain", "product_id": 1, "product_ids": []}  # RAG resolves product_id when the list is empty
-    assert payload["filters"] == {"max_price": 100000.0, "brands": [], "audiences": [], "colours": []}
+    assert payload["filters"] == {"max_price": 100000.0, "audiences": [], "colours": []}
 
 
 def test_rag_down_falls_back_to_keyword_search(env, monkeypatch):
@@ -250,9 +250,105 @@ def test_preferences_endpoints_show_and_forget_what_is_remembered(member):
     assert _events(db, user) == []
 
 
+def test_undo_removes_only_that_event(member):
+    client, headers, db, user = member
+    click = client.post("/me/preferences/events", json={"product_id": 1, "kind": "click"}, headers=headers).json()["event_id"]
+    like = client.post("/me/preferences/events", json={"product_id": 1, "kind": "like"}, headers=headers).json()["event_id"]
+    assert client.delete(f"/me/preferences/events/{like}", headers=headers).status_code == 204
+    assert [(pid, kind) for pid, kind, _ in _events(db, user)] == [(1, "click")]  # the un-like keeps the earlier click
+    assert client.delete(f"/me/preferences/events/{like}", headers=headers).status_code == 404  # already gone
+    assert client.delete(f"/me/preferences/events/{click}", headers=headers).status_code == 204
+
+
+def test_undo_cannot_touch_another_users_event(member):
+    client, headers, db, user = member
+    other = auth_models.User(email="c@d.vn", password_hash="x", full_name="C")
+    db.add(other)
+    db.commit()
+    db.add(pref_models.PreferenceEvent(user_id=other.id, product_id=1, event_id="theirs", kind="like", ts=time.time(), source="web"))
+    db.commit()
+    assert client.delete("/me/preferences/events/theirs", headers=headers).status_code == 404
+    assert _events(db, other) == [(1, "like", "theirs")]
+
+
+def test_repeated_views_are_one_event_but_verdicts_always_count(member):
+    client, headers, db, user = member
+    first = client.post("/me/preferences/events", json={"product_id": 1, "kind": "view"}, headers=headers).json()
+    again = client.post("/me/preferences/events", json={"product_id": 1, "kind": "view"}, headers=headers).json()
+    assert first["created"] and not again["created"] and first["event_id"] == again["event_id"]
+    assert len(_events(db, user)) == 1
+    client.post("/me/preferences/events", json={"product_id": 1, "kind": "like"}, headers=headers)
+    client.post("/me/preferences/events", json={"product_id": 1, "kind": "dislike"}, headers=headers)  # a changed mind is a new event
+    assert sorted(kind for _, kind, _ in _events(db, user)) == ["dislike", "like", "view"]
+
+
+def test_browsing_never_crowds_out_verdicts_in_what_rag_receives(member):
+    client, headers, db, user = member
+    now = time.time()
+    db.add(pref_models.PreferenceEvent(user_id=user.id, product_id=1, event_id="verdict", kind="dislike", ts=now - 5000, source="web"))
+    for i in range(150):  # far more recent passive events than the implicit cap
+        db.add(pref_models.PreferenceEvent(user_id=user.id, product_id=2, event_id=f"v{i}", kind="view", ts=now - i, source="web"))
+    db.commit()
+    preferences_service = importlib.import_module("backend_app.preferences.service")
+    loaded = preferences_service.load_events(db, user)
+    assert any(e["event_id"] == "verdict" for e in loaded)
+    assert sum(e["kind"] == "view" for e in loaded) == preferences_service.MAX_LOADED_IMPLICIT
+    assert [e["ts"] for e in loaded] == sorted(e["ts"] for e in loaded)  # oldest first, as the tower expects
+
+
 def test_preferences_validation_and_auth(member):
     client, headers, _, _ = member
     assert client.post("/me/preferences/events", json={"product_id": 1, "kind": "purchase"}, headers=headers).status_code == 422  # orders feed the model, not this endpoint
     assert client.post("/me/preferences/events", json={"product_id": 3, "kind": "like"}, headers=headers).status_code == 404  # inactive product
     assert client.post("/me/preferences/events", json={"product_id": 999, "kind": "like"}, headers=headers).status_code == 404
     assert client.get("/me/preferences").status_code in (401, 403)
+
+
+# ---- taste notes (free text learned by the agent) --------------------------------------------
+def _notes(db, user):
+    return sorted((n.note_id, n.text) for n in db.query(pref_models.TasteNote).filter_by(user_id=user.id).all())
+
+
+def test_chat_sends_stored_notes_and_replaces_them_when_the_agent_changed_them(member, monkeypatch):
+    client, headers, db, user = member
+    db.add(pref_models.TasteNote(user_id=user.id, note_id="n1", text="Thích tối giản", kind="style", ts=time.time() - 60))
+    db.commit()
+    reply = {
+        **rag_payload([1]),
+        "notes_changed": True,
+        "notes": [{"note_id": "n1", "text": "Thích tối giản", "kind": "style", "ts": 1.0}, {"note_id": "n2", "text": "Ngân sách dưới 500k", "kind": "budget", "ts": 2.0}],
+    }
+    sent = []
+    monkeypatch.setattr(chat_router.httpx, "AsyncClient", fake_async_client(FakeResponse(200, reply), sink=sent))
+    body = client.post("/chat", json={"message": "giày"}, headers=headers).json()
+    assert [n["note_id"] for n in sent[0][1]["notes"]] == ["n1"]
+    assert _notes(db, user) == [("n1", "Thích tối giản"), ("n2", "Ngân sách dưới 500k")]
+    assert [n["text"] for n in body["notes"]] == ["Thích tối giản", "Ngân sách dưới 500k"]
+
+    unchanged = {**rag_payload([1]), "notes_changed": False, "notes": []}  # an unchanged turn must not wipe the notes
+    monkeypatch.setattr(chat_router.httpx, "AsyncClient", fake_async_client(FakeResponse(200, unchanged), sink=sent))
+    client.post("/chat", json={"message": "giày"}, headers=headers)
+    assert len(_notes(db, user)) == 2
+
+
+def test_anonymous_chat_sends_null_notes_and_stores_none(env, monkeypatch):
+    sent = []
+    reply = {**rag_payload([1]), "notes_changed": True, "notes": [{"note_id": "n1", "text": "Thích tối giản", "kind": "style", "ts": 1.0}]}
+    monkeypatch.setattr(chat_router.httpx, "AsyncClient", fake_async_client(FakeResponse(200, reply), sink=sent))
+    body = env.post("/chat", json={"message": "giày"}).json()
+    assert sent[0][1]["notes"] is None  # null = session-only memory on the RAG side
+    assert [n["text"] for n in body["notes"]] == ["Thích tối giản"]  # still shown to the anonymous user for this session
+
+
+def test_notes_are_listed_deleted_and_cleared_by_forget_everything(member):
+    client, headers, db, user = member
+    now = time.time()
+    for nid, text in (("n1", "Thích tối giản"), ("n2", "Ngân sách dưới 500k")):
+        db.add(pref_models.TasteNote(user_id=user.id, note_id=nid, text=text, kind="other", ts=now))
+    db.commit()
+    assert [n["note_id"] for n in client.get("/me/preferences", headers=headers).json()["notes"]] == ["n1", "n2"]
+    assert client.delete("/me/preferences/notes/n1", headers=headers).status_code == 204
+    assert client.delete("/me/preferences/notes/n1", headers=headers).status_code == 404
+    assert _notes(db, user) == [("n2", "Ngân sách dưới 500k")]
+    assert client.delete("/me/preferences", headers=headers).status_code == 204
+    assert _notes(db, user) == []

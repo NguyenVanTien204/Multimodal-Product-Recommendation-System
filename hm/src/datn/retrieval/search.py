@@ -37,7 +37,7 @@ class HybridSearcher:
     """Multimodal hybrid retrieval over the `products` collection.
 
     Combines (a) dense vector search on the text and image named vectors with
-    (b) hard payload filters (price/brand/category/rating/exclusions) evaluated
+    (b) hard payload filters (price/category/rating/colour/audience/exclusions) evaluated
     inside Qdrant, so filters shrink the candidate set *before* ranking instead
     of leaving fewer than k results after a post-filter.
     """
@@ -162,12 +162,8 @@ class HybridSearcher:
             log.warning("facet %s unavailable: %s", key, exc)
             return {}
 
-    def top_brands(self, limit: int = 3000) -> dict[str, int]:
-        """Brand -> product count (empty for catalogs without brands, e.g. H&M)."""
-        return self.facet_counts(S.P_BRAND, limit)
-
     def popular(self, filters: SearchFilters | None = None, k: int = 10) -> list[Hit]:
-        """Most popular products (prior), used when there is no query and no history. Amazon: most reviewed; H&M: best sellers."""
+        """Most popular products (prior), used when there is no query and no history. best sellers of the last 28 days."""
         flt = filters.to_qdrant() if filters else None
         points, _ = self.client.scroll(
             self.products,

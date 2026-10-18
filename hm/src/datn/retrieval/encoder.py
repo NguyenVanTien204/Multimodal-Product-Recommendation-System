@@ -221,7 +221,7 @@ class JinaClipEncoder:
         return self._fit_catalog(_l2_normalize(np.asarray(out, dtype=np.float32)))
 
     def encode_query(self, texts: Sequence[str]) -> np.ndarray:
-        """User queries -> (n, VECTOR_SIZE) unit vectors (1024 for Amazon, 512 for H&M)."""
+        """User queries -> (n, VECTOR_SIZE) unit vectors (512 for H&M)."""
         return self._text(texts, "retrieval.query", batch_size=16)
 
     def encode_passages(self, texts: Sequence[str], batch_size: int = 64) -> np.ndarray:

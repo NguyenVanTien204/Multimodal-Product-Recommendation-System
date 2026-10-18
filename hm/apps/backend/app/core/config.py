@@ -12,7 +12,6 @@ class Settings(BaseSettings):
     hm_image_dir: str | None = None  # H&M photos (<3 digits>/<article_id>.jpg), served at /static/hm
     datn_recommender_url: str | None = None
     datn_rag_url: str | None = None  # multimodal RAG chat service (hm/apps/rag)
-    model_version: str = "reranker_v2"
     cors_origins: str = "http://localhost:3000"
 
 

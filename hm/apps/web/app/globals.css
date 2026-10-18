@@ -3,32 +3,77 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
-  --background-start-rgb: 255, 255, 255;
-  --background-end-rgb: 248, 250, 252;
+  --foreground-rgb: 32, 28, 24;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: #f8fafc;
+  background: #f6f1e9;
   min-height: 100vh;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle Next.js Ambient Background Grid */
-.bg-grid-subtle {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Editorial serif headings; apply with `font-display` or just use <h1>/<h2> in `.prose-editorial` blocks. */
+.font-display {
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
 }
 
-/* Modern Clean Glassmorphism & Panel Classes for Light Theme */
+/* Small letter-spaced eyebrow label ("NEW SEASON", "OUR TOP PICK") */
+.eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* Primary / secondary buttons of the storefront */
+.btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #12100e;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.5rem;
+  border-radius: 3px;
+  transition: background 0.2s, transform 0.2s;
+}
+.btn-ink:hover {
+  background: #46301d;
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #fff;
+  color: #12100e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.5rem;
+  border-radius: 3px;
+  transition: background 0.2s, color 0.2s;
+}
+.btn-ghost:hover {
+  background: #12100e;
+  color: #fff;
+}
+
+/* Legacy helper classes still used by older pages */
 .glass-panel {
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid rgba(233, 225, 212, 0.9);
 }
 
 .glass-panel-hover {
@@ -37,50 +82,59 @@ body {
 
 .glass-panel-hover:hover {
   background: rgba(255, 255, 255, 0.98);
-  border-color: rgba(16, 185, 129, 0.4);
+  border-color: rgba(168, 114, 56, 0.4);
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 30px -10px rgba(32, 28, 24, 0.1);
 }
 
 .glass-card {
   background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(233, 225, 212, 0.85);
+  box-shadow: 0 1px 3px 0 rgba(32, 28, 24, 0.04), 0 1px 2px -1px rgba(32, 28, 24, 0.04);
 }
 
-/* Clean Light Scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+.bg-grid-subtle {
+  background-image: radial-gradient(rgba(169, 157, 139, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Subtle glow effects for light theme */
 .glow-emerald {
-  box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 25px -5px rgba(168, 114, 56, 0.2);
 }
 
 .glow-blue {
   box-shadow: 0 0 25px -5px rgba(59, 130, 246, 0.18);
 }
 
-/* Hide scrollbar for category tabs */
+/* Warm scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4efe6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d7ccba;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a99d8b;
+}
+
+/* Hide scrollbar for horizontal tab rows */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Photo tiles: image + bottom gradient so white text stays readable on any photo */
+.scrim-bottom {
+  background: linear-gradient(to top, rgba(18, 16, 14, 0.72) 0%, rgba(18, 16, 14, 0.15) 55%, rgba(18, 16, 14, 0) 100%);
 }

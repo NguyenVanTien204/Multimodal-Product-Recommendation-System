@@ -90,7 +90,6 @@ export interface ChatEvidence {
 export interface ChatProduct {
   product: Product;
   score: number;
-  brand?: string | null;
   price_estimated: boolean;
   avg_rating: number | null;
   review_count: number;
@@ -102,6 +101,14 @@ export interface ChatProduct {
   evidence: ChatEvidence[];
 }
 
+/** A short fact the assistant learned about the shopper ("Thích phong cách tối giản"). */
+export interface TasteNote {
+  note_id: string;
+  text: string;
+  kind: string;
+  ts: number;
+}
+
 export interface ChatApiResponse {
   session_id: string;
   reply: string;
@@ -111,6 +118,7 @@ export interface ChatApiResponse {
   filter_chips: string[];
   suggestions: string[];
   citations: string[];
+  notes?: TasteNote[];
   meta: Record<string, unknown>;
   warnings: string[];
 }
@@ -132,6 +140,7 @@ export interface PreferencesSummary {
   liked: Product[];
   disliked: Product[];
   event_count: number;
+  notes?: TasteNote[];
 }
 
 /** `meta.preferences` of a chat answer: how the remembered taste was used for this answer. */

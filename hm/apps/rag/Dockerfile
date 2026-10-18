@@ -1,5 +1,5 @@
 # Build context is the repo root, so the image installs the same `datn` package
-# (retrieval/rag/agent) that the CLI and notebooks use, not a copy.
+# (retrieval/rag/agent) that the scripts and notebooks use, not a copy.
 FROM python:3.11-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HOME=/hf_cache TOKENIZERS_PARALLELISM=false
@@ -9,7 +9,7 @@ RUN pip install --no-cache-dir torch torchvision --index-url https://download.py
 
 COPY pyproject.toml ./
 RUN mkdir -p hm/src/datn legacy/src/datn_legacy && touch hm/src/datn/__init__.py legacy/src/datn_legacy/__init__.py && pip install --no-cache-dir ".[rag]"
-COPY src ./src
+COPY hm/src ./hm/src
 RUN pip install --no-cache-dir --no-deps --force-reinstall .
 
 COPY hm/apps/rag/requirements.txt ./rag-requirements.txt

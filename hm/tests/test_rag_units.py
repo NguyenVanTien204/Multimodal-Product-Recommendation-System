@@ -7,8 +7,8 @@ import time
 
 import pytest
 
+from datn.agent.filters import is_stricter
 from datn.agent.intent import detect_lang, fold, parse_intent, parse_price
-from datn.agent.orchestrator import _is_stricter
 from datn.agent.session import SessionStore, ShownProduct
 from datn.rag.answer import AnswerGenerator, template_compare, template_search
 from datn.rag.context import EvidenceContext, check_grounding, extract_citations, format_vnd
@@ -17,8 +17,6 @@ from datn.rag.llm import OpenAICompatLLM, parse_json_object
 from datn.retrieval import schema as S
 from datn.retrieval.filters import Hit, SearchFilters
 from datn.retrieval.search import rrf_fuse
-
-BRANDS = {"nike": "Nike", "adidas": "Adidas"}
 
 
 # ---- text normalisation ------------------------------------------------------------
@@ -69,7 +67,7 @@ def test_parse_price_relative_modes():
 
 # ---- intent routing ----------------------------------------------------------------
 def test_search_extracts_constraints_and_glosses_query():
-    i = parse_intent("giày chạy bộ nam màu đen dưới 500k", known_brands=BRANDS)
+    i = parse_intent("giày chạy bộ nam màu đen dưới 500k")
     assert i.action == "search"
     assert i.max_price == 500_000
     assert i.colors == ("black",)
@@ -77,9 +75,9 @@ def test_search_extracts_constraints_and_glosses_query():
     assert "500" not in i.query
 
 
-def test_english_query_and_brand():
-    i = parse_intent("Nike shoes over $80 rating 4 stars", known_brands=BRANDS)
-    assert i.action == "search" and i.brands == ("Nike",)
+def test_english_query_with_price_and_rating():
+    i = parse_intent("black shoes over $80 rating 4 stars")
+    assert i.action == "search" and i.colors == ("black",)
     assert i.min_price == pytest.approx(80 * S.USD_TO_VND)
     assert i.min_rating == 4.0
 
@@ -102,7 +100,6 @@ def test_no_results_needed_actions(msg, action):
     [
         ("rẻ hơn", "refine"),
         ("màu đỏ", "refine"),
-        ("thương hiệu Nike", "refine"),
         ("cái khác đi", "refine"),
         ("tại sao gợi ý sản phẩm 2", "explain"),
         ("review của #2 thế nào", "explain"),
@@ -112,7 +109,7 @@ def test_no_results_needed_actions(msg, action):
     ],
 )
 def test_followup_actions_require_previous_results(msg, action):
-    assert parse_intent(msg, has_results=True, known_brands=BRANDS).action == action
+    assert parse_intent(msg, has_results=True).action == action
 
 
 def test_refine_without_results_is_not_refine():
@@ -132,11 +129,11 @@ def test_image_only_message_is_search():
 
 # ---- filters ------------------------------------------------------------------------
 def test_filters_in_memory_match_and_describe():
-    f = SearchFilters(min_price=100, max_price=500, brands=("Nike",), min_rating=4)
-    good = {S.P_PRICE: 300, S.P_BRAND: "nike", S.P_AVG_RATING: 4.5, S.P_PRODUCT_ID: 1}
+    f = SearchFilters(min_price=100, max_price=500, audiences=("men",), min_rating=4)
+    good = {S.P_PRICE: 300, S.P_AUDIENCE: "men", S.P_AVG_RATING: 4.5, S.P_PRODUCT_ID: 1}
     assert f.matches(good)
     assert not f.matches({**good, S.P_PRICE: 600})
-    assert not f.matches({**good, S.P_BRAND: "Puma"})
+    assert not f.matches({**good, S.P_AUDIENCE: "women"})
     assert not f.matches({**good, S.P_AVG_RATING: 3.0})
     assert not f.matches({**good, S.P_PRICE: None})  # unknown price can't satisfy a price bound
     assert SearchFilters(exclude_product_ids=(1,)).matches(good) is False
@@ -144,7 +141,7 @@ def test_filters_in_memory_match_and_describe():
 
 
 def test_filters_roundtrip_and_qdrant_translation():
-    f = SearchFilters(max_price=1e6, brands=("A",), exclude_product_ids=(5, 6))
+    f = SearchFilters(max_price=1e6, audiences=("men",), exclude_product_ids=(5, 6))
     assert SearchFilters.from_dict(f.to_dict()) == f
     q = f.to_qdrant()
     assert q is not None and len(q.must) == 2 and len(q.must_not) == 1
@@ -153,10 +150,10 @@ def test_filters_roundtrip_and_qdrant_translation():
 
 def test_pool_reuse_only_for_stricter_filters():
     old = SearchFilters(max_price=1_000_000)
-    assert _is_stricter(SearchFilters(max_price=500_000), old)
-    assert not _is_stricter(SearchFilters(max_price=2_000_000), old)
-    assert not _is_stricter(SearchFilters(), old)  # filter removed -> pool is too narrow
-    assert _is_stricter(SearchFilters(brands=("Nike",)), SearchFilters())  # adding a filter is fine
+    assert is_stricter(SearchFilters(max_price=500_000), old)
+    assert not is_stricter(SearchFilters(max_price=2_000_000), old)
+    assert not is_stricter(SearchFilters(), old)  # filter removed -> pool is too narrow
+    assert is_stricter(SearchFilters(audiences=("men",)), SearchFilters())  # adding a filter is fine
 
 
 # ---- fusion --------------------------------------------------------------------------
@@ -205,9 +202,9 @@ def test_session_resolves_ordinals_and_engagement():
 # ---- grounding -------------------------------------------------------------------------
 def _ctx():
     payload = {
-        S.P_ITEM_ID: "B0X", S.P_TITLE: "Trail shoe", S.P_BRAND: "Acme", S.P_CATEGORY: "Shoes",
+        S.P_ITEM_ID: "B0X", S.P_TITLE: "Trail shoe", S.P_PRODUCT_TYPE: "Shoes",
         S.P_PRICE: 1_250_000.0, S.P_PRICE_ESTIMATED: False, S.P_AVG_RATING: 4.4, S.P_REVIEW_COUNT: 12,
-        S.P_DESCRIPTION: "Light shoe", S.P_FEATURES: "Mesh upper",
+        S.P_DESCRIPTION: "Light shoe",
     }
     payload2 = {**payload, S.P_ITEM_ID: "B0Y", S.P_TITLE: "Road shoe", S.P_PRICE: 900_000.0, S.P_PRICE_ESTIMATED: True}
     rev = Review(1, 1, 5.0, 3, "Great", "Very comfortable on long runs", 0.7)
@@ -298,45 +295,6 @@ def test_json_extraction():
     assert parse_json_object('```json\n{"a": 1}\n```') == {"a": 1}
     assert parse_json_object('Sure! {"action": "search"} ok') == {"action": "search"}
     assert parse_json_object("no json") is None
-
-
-# ---- review selection (shared by the local indexer and the Kaggle notebook) -------------
-def test_select_reviews_keeps_most_helpful_and_preserves_ids():
-    import polars as pl
-
-    from datn.retrieval.reviews import review_text, select_reviews
-
-    df = pl.DataFrame(
-        {
-            "review_id": list(range(6)),
-            "item_id": ["A", "A", "A", "B", "B", "C"],
-            "user_id": ["u1", "u2", "u3", "u1", "u2", "u1"],
-            "helpful_vote": [0, 5, 2, 1, 1, 0],
-            "review_text": ["x" * 30, "y" * 30, "z" * 30, "short " * 6, "longer text " * 6, "w" * 30],
-        }
-    )
-    out = select_reviews(df, per_product=2)
-    assert out.filter(pl.col("item_id") == "A")["review_id"].to_list() == [1, 2]  # helpful 5 and 2, ids untouched
-    assert out.height == 5  # A:2, B:2, C:1
-    top1 = select_reviews(df, per_product=1)
-    assert top1.filter(pl.col("item_id") == "B")["review_id"].to_list() == [4]  # tie on votes -> longer text wins
-    assert review_text("Title", "body") == "Title. body" and review_text(None, "body") == "body"
-    assert len(review_text("t", "x" * 5000)) == 600
-
-
-# ---- brand matching must stay cheap with a realistic vocabulary ----------------------------
-def test_brand_lookup_is_fast_and_finds_multiword_brands():
-    brands = {f"brand{i} label": f"Brand{i} Label" for i in range(3000)}
-    brands.update({"gold toe": "Gold Toe", "nike": "Nike", "levi's": "Levi's"})
-    t0 = time.perf_counter()
-    for _ in range(50):
-        i = parse_intent("tìm tất gold toe dưới 300k", known_brands=brands)
-    per_call_ms = (time.perf_counter() - t0) / 50 * 1000
-    assert i.brands == ("Gold Toe",)
-    assert per_call_ms < 5, f"parse_intent too slow with 3000 brands: {per_call_ms:.1f} ms"
-    assert parse_intent("levi's jeans", known_brands=brands).brands == ("Levi's",)
-    assert parse_intent("Nike, giày", known_brands=brands).brands == ("Nike",)  # punctuation next to the brand
-    assert parse_intent("giày chạy bộ", known_brands=brands).brands == ()
 
 
 # ---- LLM client (Gemini through the OpenAI-compatible endpoint) -------------------------------

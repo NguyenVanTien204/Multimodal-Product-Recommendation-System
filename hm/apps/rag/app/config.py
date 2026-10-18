@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 1024
     llm_max_retries: int = 2
 
+    # "react": the LLM decides each step with tools (needs the LLM; falls back to rules when it is down). "rules": deterministic router only.
+    agent_mode: str = "react"
     device: str = "auto"  # "cpu" | "cuda" | "auto" for the Jina CLIP v2 query encoder
     load_encoder: bool = True
     session_ttl_s: float = 3600.0

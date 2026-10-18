@@ -1,5 +1,40 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Design tokens for the "warm editorial" storefront.
+ *
+ * `slate` and `emerald` are deliberately re-mapped instead of renamed: every page/modal in the app already uses
+ * `slate-*` for neutrals and `emerald-*` for the accent, so remapping them gives the whole app the new look at once
+ * (cream/sand neutrals + camel accent). New code should prefer the semantic names `ink`, `sand`, `camel`, `sale`.
+ */
+const sand = {
+  50: "#faf7f2",
+  100: "#f4efe6",
+  200: "#e9e1d4",
+  300: "#d7ccba",
+  400: "#a99d8b",
+  500: "#7f7466",
+  600: "#625849",
+  700: "#4a4136",
+  800: "#322c25",
+  900: "#201c18",
+  950: "#12100e",
+};
+
+const camel = {
+  50: "#faf3e9",
+  100: "#f2e4cd",
+  200: "#e6cba3",
+  300: "#d5ad76",
+  400: "#c08e52",
+  500: "#a87238",
+  600: "#8e5e2c",
+  700: "#724a24",
+  800: "#5a3a20",
+  900: "#46301d",
+  950: "#2a1c10",
+};
+
 const config: Config = {
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,25 +45,31 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#f0fdf4",
-          100: "#dcfce7",
-          200: "#bbf7d0",
-          300: "#86efac",
-          400: "#4ade80",
-          500: "#10b981",
-          600: "#059669",
-          700: "#047857",
-          800: "#065f46",
-          900: "#064e3b",
-        },
-        accent: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-        },
+        slate: sand,
+        emerald: camel,
+        teal: camel,
+        sand,
+        camel,
+        ink: sand[950],
+        cream: "#f6f1e9",
+        sale: "#b3261e",
+        brand: camel,
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
+        script: ["var(--font-script)", "cursive"],
+      },
+      // Sharper corners than the Tailwind defaults: the concept uses small radii on cards and buttons.
+      borderRadius: {
+        lg: "4px",
+        xl: "6px",
+        "2xl": "8px",
+        "3xl": "12px",
+      },
+      boxShadow: {
+        card: "0 1px 2px rgba(32, 28, 24, 0.05), 0 6px 18px -8px rgba(32, 28, 24, 0.12)",
+        lift: "0 18px 40px -18px rgba(32, 28, 24, 0.35)",
       },
       animation: {
         "fade-in": "fadeIn 0.25s ease-out forwards",

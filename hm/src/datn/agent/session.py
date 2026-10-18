@@ -8,9 +8,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..retrieval.filters import SearchFilters
+from .notes import TasteNote
 from .preferences import PreferenceEvent
 
-MAX_TURNS = 20
+MAX_TURNS = 30
 MAX_EVENTS = 200
 
 
@@ -45,7 +46,9 @@ class Session:
     session_id: str
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
-    turns: list[dict[str, str]] = field(default_factory=list)
+    turns: list[dict[str, Any]] = field(default_factory=list)  # {"role", "content", optional "shown": [one line per product shown]}
+    notes: list[TasteNote] = field(default_factory=list)  # taste notes the assistant has learned about this shopper
+    notes_changed: bool = False  # set when a note was added/removed during the current turn
     prefs: Preferences = field(default_factory=Preferences)
     last_results: list[ShownProduct] = field(default_factory=list)  # 1-based ordinals refer to this list
     candidate_pool: list[ShownProduct] = field(default_factory=list)  # wider set from the last vector search
@@ -57,8 +60,11 @@ class Session:
     sku_product_ids: dict[str, int] = field(default_factory=dict)  # sku -> product id, resolved lazily for negatives
     neighbour_cache: dict[int, dict[int, int]] = field(default_factory=dict)  # disliked product id -> {neighbour id: rank}
 
-    def add_turn(self, role: str, content: str) -> None:
-        self.turns.append({"role": role, "content": content})
+    def add_turn(self, role: str, content: str, shown: list[str] | None = None) -> None:
+        turn: dict[str, Any] = {"role": role, "content": content}
+        if shown:
+            turn["shown"] = shown
+        self.turns.append(turn)
         del self.turns[:-MAX_TURNS]
         self.updated_at = time.time()
 

@@ -2,6 +2,8 @@
 
 > **Phạm vi bộ dữ liệu (cập nhật 06/10/2026):** tài liệu này mô tả hệ thống được xây và đo trên dữ liệu **Amazon** (152.086 sản phẩm, 1024 chiều, review thật). Từ 06/10/2026 web, RAG và recommender chạy trên **H&M** (quyết định D2/D3 đã chốt trong [`./hm/05_thesis_plan.md`](./05_thesis_plan.md)): xem [`./hm/06_web_migration.md`](./06_web_migration.md) cho những gì đã đổi (catalog, vector 512 chiều, bộ lọc nhóm khách/màu, review minh hoạ). Các con số đo ở các mục 7–10 bên dưới (độ trễ, review → sản phẩm, tiếng Việt) **chỉ đúng cho Amazon**. Mã nguồn vẫn hỗ trợ cả hai catalog, chọn bằng biến môi trường `DATN_PRODUCTS_COLLECTION`, `DATN_REVIEWS_COLLECTION`, `DATN_VECTOR_SIZE`.
 
+> **Dọn dẹp mã 15/10/2026:** mã chỉ phục vụ Amazon đã gỡ khỏi `hm/` (indexer 152k, gói `vectordb`, `evaluation`, bộ sinh notebook Kaggle cho review; còn trong lịch sử git). Các số đo ở mục 8–9 giữ nguyên làm hồ sơ. Lệnh và đường dẫn hiện hành: `python -m datn.indexing.cli index-products | index-reviews | info` (hoặc `datn-index`); chat agent ở `hm/src/datn/agent/` (xem `hm/README.md`).
+
 Tài liệu mô tả hệ thống chatbot đã xây dựng (Pha 3–5 trong ROADMAP): kiến trúc, quyết định thiết kế, cách chạy, và các giới hạn đã biết.
 
 ## 1. Kiến trúc tổng quan
@@ -19,7 +21,7 @@ Web (Next.js)  ──►  Backend marketplace (FastAPI, :8000)  ──►  RAG s
 | Thành phần | Mã nguồn | Vai trò |
 |---|---|---|
 | Encoder truy vấn | `hm/src/datn/retrieval/encoder.py` | Jina CLIP v2 (cùng model đã embed catalog). Text query dùng `task="retrieval.query"`; ảnh người dùng dùng `encode_image`. |
-| Chỉ mục | `hm/src/datn/retrieval/indexer.py`, CLI `datn-retrieval` | Dựng collection `products` (152.086 điểm) và `reviews`. |
+| Chỉ mục | `hm/src/datn/indexing/hm_indexer.py`, CLI `datn-index` | Dựng collection `hm_products` và `hm_reviews` (H&M, 512 chiều). |
 | Tìm kiếm lai | `hm/src/datn/retrieval/search.py`, `filters.py` | Vector search trên 2 named vector (text, image) + filter payload trong Qdrant, hợp nhất bằng weighted RRF. |
 | Bằng chứng (RAG) | `hm/src/datn/rag/evidence.py` | Lấy review **giới hạn theo đúng sản phẩm đang bàn**, xếp theo độ liên quan tới câu hỏi + lượt hữu ích. |
 | Context + kiểm chứng | `hm/src/datn/rag/context.py` | Đánh mã trích dẫn `[P#]`/`[R#.#]`, kiểm tra câu trả lời không bịa giá/không trích dẫn ảo. |
@@ -42,7 +44,7 @@ Kiểm chứng encoder: mã hoá lại 5 sản phẩm bằng đúng template c�
 
 ## 3. Luồng xử lý một lượt chat
 
-1. **Intent** (`intent.py`, rule-based, có unit test): tách giá (`dưới 500k`, `từ 300k đến 600k`, `under $100`), màu, thương hiệu (từ vocabulary trong Qdrant), số sao, tham chiếu thứ tự (`sản phẩm 2`, `#2`, `cái đầu tiên`), rồi chọn hành động: `search | refine | recommend | similar | explain | compare | reset | greet | help`. Câu tiếng Việt được bổ sung từ khoá tiếng Anh theo glossary (catalog là dữ liệu Amazon tiếng Anh) nhưng vẫn giữ nguyên câu gốc vì Jina CLIP v2 đa ngôn ngữ. LLM chỉ được hỏi khi rule trả về `unknown`.
+1. **Intent** (`agent/intent/`, rule-based, có unit test): tách giá (`dưới 500k`, `từ 300k đến 600k`, `under $100`), màu, đối tượng (nam/nữ/trẻ em), số sao, tham chiếu thứ tự (`sản phẩm 2`, `#2`, `cái đầu tiên`), rồi chọn hành động: `search | refine | recommend | similar | explain | compare | reset | greet | help`. Câu tiếng Việt được bổ sung từ khoá tiếng Anh theo glossary (catalog là dữ liệu Amazon tiếng Anh) nhưng vẫn giữ nguyên câu gốc vì Jina CLIP v2 đa ngôn ngữ. LLM chỉ được hỏi khi rule trả về `unknown`.
 2. **Retrieval**: encode text và/hoặc ảnh → mỗi query tìm trên cả vector `text` và `image` (text→ảnh và ảnh→text đều dùng được vì CLIP căn chỉnh hai nhánh) → weighted RRF (điểm cosine giữa các vector không so sánh được trực tiếp nên hợp nhất theo hạng; điểm gốc vẫn được giữ để giải thích). Filter giá/thương hiệu/rating thực thi **bên trong Qdrant**.
 3. **Cá nhân hoá**: nếu có lịch sử (giỏ hàng/đơn hàng từ shop + sản phẩm người dùng đã hỏi trong phiên), gọi recommender (User Tower → Reranker) và cộng điểm hạng của model vào điểm hợp nhất (`PERSONAL_WEIGHT=0.6`). Không có lịch sử/service lỗi → bỏ qua, không ảnh hưởng tìm kiếm.
 4. **Refine** (`rẻ hơn`, `màu đỏ`, `thương hiệu Nike`, `cái khác`, `bỏ lọc`): cập nhật `Preferences` của session rồi chạy lại. Nếu chỉ siết chặt bộ lọc và truy vấn ngữ nghĩa không đổi, dùng lại **candidate pool 60 sản phẩm** đã có (không query vector mới) — đúng yêu cầu "lọc lại trên tập ứng viên có sẵn, không retrain".
@@ -63,8 +65,8 @@ Kiểm chứng encoder: mã hoá lại 5 sản phẩm bằng đúng template c�
 ```powershell
 docker compose up -d postgres qdrant
 pip install -e ".[rag]"
-datn-retrieval index-products                 # ~3,5 phút, dùng vector đã có
-datn-retrieval index-reviews                  # GPU khuyến nghị, có thể chạy lại để tiếp tục
+datn-index index-products                     # sản phẩm H&M từ Postgres + embedding trong data/hm/serving
+datn-index index-reviews                      # review minh hoạ -> collection hm_reviews
 copy %USERPROFILE%\.cache\huggingface data\hf_cache   # (tuỳ chọn) tránh tải lại Jina CLIP v2 trong container
 docker compose up -d --build recommender rag backend
 ```

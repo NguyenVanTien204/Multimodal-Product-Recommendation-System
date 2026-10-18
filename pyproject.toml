@@ -35,9 +35,7 @@ coveo = ["torch>=2.2,<3", "numpy>=1.26,<3", "jupyter>=1.0,<2", "matplotlib>=3.8,
 [project.scripts]
 datn-data = "datn_legacy.data.cli:main"
 datn-balanced-data = "datn_legacy.data.balanced_cli:main"
-datn-vectordb = "datn.vectordb.cli:main"
-datn-retrieval = "datn.retrieval.cli:main"
-datn-eval-retrieval = "datn.evaluation.retrieval_eval:main"
+datn-index = "datn.indexing.cli:main"
 datn-user-tower = "datn_legacy.recommenders.user_tower.cli:main"
 datn-checkpoint = "datn_legacy.experiments.checkpoint:main"
 

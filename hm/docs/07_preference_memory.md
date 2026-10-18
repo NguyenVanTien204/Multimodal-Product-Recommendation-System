@@ -44,6 +44,10 @@ Mỗi sự kiện suy giảm theo nửa đời 30 ngày. Điểm ròng ≥ 0.25 
 
 API cho giao diện: `POST /chat` với `action={"type":"feedback","kind":"like|dislike","product_id":..}`; `POST /me/preferences/events` (view/click/like/dislike), `GET /me/preferences` (cái bot đang nhớ), `DELETE /me/preferences[/{product_id}]` (quên).
 
+**Luồng UI (2026-10-15).** Người đã đăng nhập bấm *Lưu (♥)* / *Ẩn* trên thẻ sản phẩm thì web áp dụng ngay (optimistic) và ghi thẳng vào shop DB bằng `POST /me/preferences/events`, không đi qua chat: không có bubble, không chờ RAG, không khoá giao diện. Lượt chat kế tiếp tự đọc lại sự kiện từ DB (gateway nạp `events` ở mỗi request). *Ẩn* thu gọn thẻ tại chỗ kèm "Hoàn tác"; bấm lại *Đã lưu* cũng là hoàn tác. Hoàn tác xoá đúng một sự kiện (`DELETE /me/preferences/events/{event_id}`), không đụng các sự kiện khác của sản phẩm đó. Khách chưa đăng nhập vẫn đi qua chat (ghi nhớ trong phiên RAG).
+
+Sự kiện ngầm: mở chi tiết sản phẩm (modal hoặc trang `/products/{id}`) ghi `view` (trọng số 0.1, cần nhiều lần mới thành positive). Backend gộp `view`/`click` lặp lại của cùng sản phẩm trong 30 phút thành một sự kiện, và nạp sự kiện ngầm với hạn mức riêng (100) để lượt xem không đẩy like/dislike ra khỏi cửa sổ 300 sự kiện gửi cho RAG.
+
 ## Thí nghiệm mô phỏng offline (`hm/scripts/sim_preference_feedback.py`)
 
 Người dùng mô phỏng bắt đầu từ lịch sử mua thật; mỗi vòng được xem 12 sản phẩm. Sản phẩm nằm trong các lần mua tương lai (tập test) được *thích* với xác suất `p_like`; sản phẩm khác bị *không thích* với xác suất `p_dislike`. Ba nhánh dùng chung mọi thứ, chỉ khác cách dùng phản hồi: **none** / **like** (thêm vào lịch sử tower) / **like+dislike** (thêm phạt láng giềng). Mọi nhánh đều ẩn sản phẩm đã hiện, nên chênh lệch chỉ đến từ việc dùng phản hồi. Phản ứng giả lập tính theo (seed, user, item) nên các nhánh được ghép cặp; báo cáo chênh lệch recall tích luỹ theo vòng kèm CI bootstrap ghép cặp.

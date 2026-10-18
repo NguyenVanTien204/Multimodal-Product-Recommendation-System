@@ -17,7 +17,7 @@ import {
   Package
 } from "lucide-react";
 import { Product, SimilarProduct } from "@/lib/types";
-import { formatVND, getProductDetail, getProducts, getSimilarProducts } from "@/lib/api";
+import { formatVND, getProductDetail, getProducts, getSimilarProducts, trackProductView } from "@/lib/api";
 import { useCart, useCompare } from "@/lib/context";
 
 export default function ProductDetailPage() {
@@ -34,6 +34,10 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+
+  useEffect(() => {
+    if (productId) trackProductView(productId);
+  }, [productId]);
 
   useEffect(() => {
     if (!productId) return;

@@ -97,7 +97,7 @@ Mọi đóng góp mã nguồn (PR/Code Edit) phải phục vụ và tuân thủ 
 *   **Tiêu chuẩn:** Hệ thống phải hỗ trợ tìm kiếm ngữ nghĩa thời gian thực trên không gian biểu diễn đa phương thức (Multimodal Representation) kết hợp bộ lọc thuộc tính cứng.
 *   **Quy định kỹ thuật:**
     *   Embeddings của văn bản (`text_embeddings.npy`) và hình ảnh (`image_embeddings.npy`) phải được chuẩn hóa (normalize) trước khi lưu. Khi có raw media, ưu tiên pretrained CLIP-family encoder; với Coveo, dùng vector 50 chiều chính thức do dataset cung cấp, lưu provenance và mask thiếu dữ liệu thay vì tái mã hóa không thể kiểm chứng.
-    *   Index tìm kiếm tương đồng phải dùng vector DB hiệu năng cao. **Đã chọn Qdrant** (thay FAISS, xem `hm/docs/qdrant_vector_db_design.md`): collection `products` và `reviews`, có payload filter và index HNSW.
+    *   Index tìm kiếm tương đồng phải dùng vector DB hiệu năng cao. **Đã chọn Qdrant** (thay FAISS, xem `legacy/docs/qdrant_vector_db_design.md`): collection `products` và `reviews`, có payload filter và index HNSW.
     *   Quy trình tìm kiếm bắt buộc phải hỗ trợ **Hybrid Retrieval**: Lọc trước hoặc lọc sau các điều kiện cứng như khoảng giá (price), danh mục (category), thương hiệu (brand) bằng DuckDB/SQL trước khi trả về danh sách ứng viên Top-K.
 
 ### Trụ cột 3: Core Recommendation & RAG Engine
@@ -153,7 +153,7 @@ Mọi đóng góp mã nguồn (PR/Code Edit) phải phục vụ và tuân thủ 
         *   `hm/src/datn/rag/`: Đóng gói prompt, liên kết LLM và sinh văn bản giải thích.
         *   `hm/src/datn/agent/`: Logic điều phối hội thoại (conversational agent) và quản lý session.
         *   `hm/apps/backend/app/`: FastAPI marketplace độc lập (auth, catalog, cart, orders, Qdrant gateway); không import code train.
-        *   `hm/src/datn/evaluation/`: Code tính toán metrics và chạy ablation test.
+        *   `hm/src/datn/recommenders/hm/`: suy luận H&M; `legacy/src/datn_legacy/experiments/`: metrics và ablation.
 3.  **Quy trình Commit & Thử nghiệm:**
     *   Không được sửa đổi dữ liệu đã đóng băng trong `data/processed/` mà không cập nhật `dataset_manifest.json` và tạo một phiên bản dataset mới.
     *   Mọi thực nghiệm so sánh mô hình phải sử dụng cấu hình chung (hyperparameters, seed) lưu tại `hm/configs/` (bộ H&M) hoặc `legacy/configs/` (Amazon/Coveo) và xuất kết quả ra tệp tin CSV/JSON kèm theo hình vẽ biểu đồ để đảm bảo khả năng tái lập.

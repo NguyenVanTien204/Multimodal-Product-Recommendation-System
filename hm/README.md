@@ -8,9 +8,9 @@
 | Thư mục | Vai trò | Nội dung chính |
 |---|---|---|
 | [`apps/`](apps/) | **Dịch vụ chạy được** (4 container) | `backend/` marketplace FastAPI (auth, catalog, giỏ, đơn, preferences, cổng `/chat`) · `recommender/` dịch vụ gợi ý `:8100` · `rag/` chatbot RAG `:8200` · `web/` Next.js |
-| [`src/datn/`](src/datn/) | **Thư viện Python dùng chung** (package `datn`) | `recommenders/hm/` (User Tower + luật phục vụ + LightGBM, port từ notebook) · `catalog/` (dựng catalog cửa hàng, review minh hoạ) · `retrieval/` (Jina CLIP, Qdrant, tìm kiếm lai) · `rag/` (câu trả lời có căn cứ, LLM) · `agent/` (ý định, phiên, bộ nhớ sở thích) · `vectordb/` · `evaluation/` |
+| [`src/datn/`](src/datn/) | **Thư viện Python dùng chung** (package `datn`) | `recommenders/hm/` (User Tower + luật phục vụ + LightGBM, port từ notebook) · `catalog/` (dựng catalog cửa hàng, review minh hoạ) · `retrieval/` (Jina CLIP, Qdrant, tìm kiếm lai) · `rag/` (câu trả lời có căn cứ, LLM) · `agent/` (chat: ý định, các hành động, bộ nhớ sở thích) · `indexing/` (dựng collection Qdrant, chạy offline) |
 | [`notebooks/`](notebooks/) | **Nghiên cứu** — pipeline huấn luyện/đánh giá trên Kaggle | `00` chuẩn bị dữ liệu → `01` embedding Jina → `02` retrieval (User Tower) → `03` reranking + đánh giá → `04` serving assets; `export_hm_images_zip`; **`hm_eda`** (EDA cho luận văn, xem `docs/04_notebook_guide.md` §11) |
-| [`scripts/`](scripts/) | **Công cụ dòng lệnh** | thăm dò / thống kê (`dataset_stats`, `probe_*`), kiểm chứng cổng (`parity_check`, `eval_port`, `verify_serving_assets`), `export_serving_bundle`, `sim_preference_feedback`; công cụ RAG (`check_llm`, `benchmark_rag`, `build_rag_notebooks`) |
+| [`scripts/`](scripts/) | **Công cụ dòng lệnh** | thăm dò / thống kê (`dataset_stats`, `probe_*`), kiểm chứng cổng (`parity_check`, `eval_port`, `verify_serving_assets`), `export_serving_bundle`, `sim_preference_feedback`; công cụ RAG (`check_llm`, `benchmark_rag`) |
 | [`configs/`](configs/) | Tham số | `hm.yaml` (tham chiếu; notebook đọc biến môi trường `HM_*`), `qdrant.yaml` |
 | [`tests/`](tests/) | Test (pytest) | `test_hm_*`, `test_preferences`, `test_mock_reviews`, `test_rag_*`, `test_chat_gateway`, `test_compact_weights` |
 | [`docs/`](docs/README.md) | Tài liệu H&M | `01`–`07` (dữ liệu, phương pháp, thực nghiệm, notebook, kế hoạch luận văn, chuyển web, bộ nhớ sở thích) · `web/` (thiết kế web) · `rag_chatbot_design.md` · `qdrant_vector_db_design.md` · `results/` · `logs/` |
@@ -47,13 +47,31 @@ docker compose --profile ai up -d --build
 hm/deploy/azure/vm.sh start | stop | tunnel
 ```
 
-## Code dùng chung giữa H&M và Amazon
+## Kiến trúc mã nguồn
 
-`hm/src/datn` là package duy nhất mà các dịch vụ import. Ba chỗ vẫn mang dấu vết Amazon vì H&M tái sử dụng chúng, nên **không** chuyển sang `legacy/`:
+```
+apps/                      4 service chạy được, nói chuyện với nhau qua HTTP
+  backend/                 shop (auth, giỏ, đơn, preferences) + cổng /chat; KHÔNG import datn
+  rag/                     /chat -> datn.agent.ChatAgent (main.py nối dây, images.py, mapping.py)
+  recommender/             /recommend -> datn.recommenders.hm.HMRecommender
+  web/                     Next.js
+src/datn/                  thư viện dùng chung (rag + recommender import)
+  agent/                   chatbot: một lượt chat = hiểu câu (intent/) -> một hành động (actions/) -> câu trả lời
+    orchestrator.py        ChatAgent: giữ các service, định tuyến intent tới hành động
+    intent/                hiểu câu tiếng Việt/Anh theo luật (giá, màu, đối tượng, thứ tự, hành động)
+    actions/               search · recommend · similar · explain/compare · feedback/forget
+    personalization.py     cầu nối bộ nhớ gu -> lịch sử cho User Tower, loại và hạ điểm sản phẩm bị chê
+    preferences.py         toán của hồ sơ gu (trọng số sự kiện, suy giảm theo thời gian)
+    answering.py           lý do, bằng chứng, câu trả lời có căn cứ; filters.py · targets.py · session.py · types.py
+  rag/                     câu trả lời có căn cứ: context.py, evidence.py, answer.py, llm.py
+  retrieval/               encoder Jina CLIP, tìm kiếm lai trên Qdrant, bộ lọc, tên field (schema.py)
+  recommenders/hm/         User Tower + luật phục vụ + LightGBM; feedback_sim.py mô phỏng bộ nhớ gu
+  catalog/                 OFFLINE: dựng catalog shop từ dữ liệu H&M, review minh hoạ
+  indexing/                OFFLINE: dựng collection Qdrant (python -m datn.indexing.cli)
+```
 
-- `retrieval/indexer.py`, `retrieval/reviews.py` — nạp sản phẩm/review Amazon vào Qdrant; `retrieval/hm_indexer.py` import hằng số và hàm từ đây.
-- `evaluation/retrieval_eval.py` — đo chất lượng tìm kiếm của kho vector.
-- `apps/recommender` với `DATN_ENGINE=amazon` — nạp `datn_legacy.recommenders.{reranker,user_tower}`; `DATN_ENGINE=hm` (dùng cho H&M) không đụng tới `datn_legacy`.
+Phần **online** (service import khi chạy) là `agent`, `rag`, `retrieval`, `recommenders/hm`; phần **offline** (chạy một lần để dựng dữ liệu) là `catalog`, `indexing`.
+Dữ liệu và mã Amazon/Coveo (đối chứng của luận văn) nằm ở [`../legacy/`](../legacy/README.md); `hm/` không còn phụ thuộc `datn_legacy`. Review minh hoạ của H&M được mượn từ review Amazon (`catalog/mock_reviews*.py`, đọc collection `reviews` đã dựng sẵn).
 
 ## Bảng đổi đường dẫn (trước → sau 06/10/2026)
 

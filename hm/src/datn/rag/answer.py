@@ -81,17 +81,15 @@ def template_search(ctx: EvidenceContext, query: str, constraints: list[str], pe
         head += " — đã ưu tiên theo lịch sử của bạn" if lang == "vi" else " — ranked using your history"
     lines = [head + ":"]
     for fact in ctx.products[:5]:
-        brand = f"{fact.brand}, " if fact.brand else ""
-        lines.append(f"{fact.tag[1:]}. {_title(fact)} — {brand}{fact.price_text()}, {fact.rating_text()} [{fact.tag}]")
+        lines.append(f"{fact.tag[1:]}. {_title(fact)} — {fact.price_text()}, {fact.rating_text()} [{fact.tag}]")
         revs = ctx.reviews.get(fact.tag) or []
         if revs:
             rtag, rev = revs[0]
             lines.append(f"   {_who(rev)} cho biết: {_quote(rev)} [{rtag}]")
-    has_brands = any(f.brand for f in ctx.products)
     lines.append(
-        ("Bạn muốn lọc thêm theo giá, màu sắc hay thương hiệu không?" if has_brands else "Bạn muốn lọc thêm theo giá, màu sắc hay dành cho nam/nữ/trẻ em không?")
+        "Bạn muốn lọc thêm theo giá, màu sắc hay dành cho nam/nữ/trẻ em không?"
         if lang == "vi"
-        else ("Want to narrow by price, color or brand?" if has_brands else "Want to narrow by price, colour or men/women/kids?")
+        else "Want to narrow by price, colour or men/women/kids?"
     )
     return "\n".join(lines)
 
@@ -119,7 +117,7 @@ def template_compare(ctx: EvidenceContext, critical: dict[str, list] | None = No
         return "Cần ít nhất hai sản phẩm để so sánh. Hãy chọn hai sản phẩm trong danh sách (ví dụ “so sánh 1 và 2”)."
     lines = ["So sánh nhanh:"]
     for f in facts:
-        label = f.brand or ", ".join(x for x in (f.product_type, f.colour) if x) or "chưa rõ thương hiệu"
+        label = ", ".join(x for x in (f.product_type, f.colour) if x) or "chưa rõ loại"
         lines.append(f"• {f.tag[1:]}. {_title(f)} — {label}; giá {f.price_text()}; {f.rating_text()} [{f.tag}]")
     priced = [f for f in facts if f.price is not None]
     if len(priced) >= 2:

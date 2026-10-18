@@ -98,9 +98,8 @@ Kiến trúc, quyết định thiết kế, số liệu đo và giới hạn: [h
 ```powershell
 docker compose up -d postgres qdrant
 pip install -e ".[rag,dev]"
-datn-retrieval index-products            # collection `products` (vector đã có sẵn)
-datn-retrieval import-reviews --embeddings data/embedding/review_embeddings.npy --meta data/embedding/reviews_meta.parquet
-# review_embeddings.npy được tạo bằng hm/notebooks/kaggle_rag_reviews_and_eval.ipynb (GPU Kaggle)
+datn-index index-products                # collection `hm_products` (Postgres + embedding trong data/hm/serving)
+datn-index index-reviews                 # collection `hm_reviews` (review minh hoạ, hm_reviews_meta.parquet)
 
 copy .env.example .env                   # điền RAG_LLM_API_KEY (Gemini); để trống = chạy không LLM
 python hm/scripts/check_llm.py              # tự kiểm LLM: kết nối, câu trả lời có căn cứ, chống prompt-injection
@@ -114,8 +113,8 @@ pytest                                   # 78 test (không cần GPU, Qdrant hay
 Qdrant dùng vector INT8, payload on-disk và graph HNSW nhỏ hơn để giảm RAM khi cùng chạy Jina CLIP. Cấu hình này chỉ có hiệu lực khi tạo collection mới, vì vậy sau khi cập nhật mã cần tái tạo index một lần (lệnh này xóa hai collection Qdrant cũ rồi nạp lại từ các file local):
 
 ```powershell
-datn-retrieval index-products --recreate
-datn-retrieval import-reviews --embeddings data/embedding/review_embeddings.npy --meta data/embedding/reviews_meta.parquet
+datn-index index-products --recreate
+datn-index index-reviews
 ```
 
 Đổi lại, truy vấn vector có thể tăng nhẹ độ trễ và recall xấp xỉ của HNSW thấp hơn cấu hình `m=32`; RRF và reranker vẫn xử lý lại tập ứng viên trước khi trả kết quả.

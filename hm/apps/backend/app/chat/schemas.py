@@ -8,7 +8,6 @@ from ..catalog.schemas import ProductOut
 class ChatFilters(BaseModel):
     min_price: float | None = Field(default=None, ge=0)
     max_price: float | None = Field(default=None, ge=0)
-    brands: list[str] = Field(default_factory=list)
     min_rating: float | None = Field(default=None, ge=1, le=5)
     audiences: list[str] = Field(default_factory=list)
     colours: list[str] = Field(default_factory=list)
@@ -42,7 +41,6 @@ class EvidenceOut(BaseModel):
 class ChatProductOut(BaseModel):
     product: ProductOut
     score: float = 0.0
-    brand: str | None = None
     price_estimated: bool = False
     avg_rating: float | None = None
     review_count: int = 0
@@ -54,6 +52,13 @@ class ChatProductOut(BaseModel):
     evidence: list[EvidenceOut] = Field(default_factory=list)
 
 
+class NoteOut(BaseModel):
+    note_id: str
+    text: str
+    kind: str = "other"
+    ts: float = 0.0
+
+
 class ChatOut(BaseModel):
     session_id: str
     reply: str
@@ -63,5 +68,6 @@ class ChatOut(BaseModel):
     filter_chips: list[str] = Field(default_factory=list)
     suggestions: list[str] = Field(default_factory=list)
     citations: list[str] = Field(default_factory=list)
+    notes: list[NoteOut] = Field(default_factory=list)  # taste notes after this turn (signed-in users; anonymous: session-only)
     meta: dict[str, Any] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)

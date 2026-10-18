@@ -13,8 +13,9 @@ pytest.importorskip("PIL")
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from datn.agent.orchestrator import ChatResponse, ProductResult  # noqa: E402
+from datn.agent.types import ChatResponse, ProductResult  # noqa: E402
 from datn.rag.llm import OpenAICompatLLM  # noqa: E402
+from datn.retrieval import schema as S  # noqa: E402
 from tests._apps import load_app_package  # noqa: E402
 
 load_app_package("rag_app", "rag")
@@ -43,7 +44,7 @@ class FakeStore:
 
 class FakeSearcher:
     def ready(self):
-        return {"products": 152086, "reviews": 295383}
+        return {S.PRODUCTS_COLLECTION: 33013, S.REVIEWS_COLLECTION: 295383}
 
 
 class FakeRecommender:
@@ -63,11 +64,11 @@ class FakeAgent:
 
     async def handle(self, req):
         self.requests.append(req)
-        payload = {"item_id": "B0X", "title": "Trail shoe", "brand": "Acme", "price": 1_250_000.0, "review_count": 3, "avg_rating": 4.5}
+        payload = {"item_id": "B0X", "title": "Trail shoe", "price": 1_250_000.0, "review_count": 3, "avg_rating": 4.5}
         return ChatResponse(
             session_id=req.session_id or "new-session",
             reply="ok",
-            action=req.force or (req.action or {}).get("type", "search"),
+            action=(req.action or {}).get("type", "search"),
             lang="vi",
             products=[ProductResult(7, "B0X", 0.5, payload, ["reason"], [{"review_id": 1, "rating": 5.0, "helpful_vote": 2, "text": "great"}])],
             meta={"answer_source": "template"},
@@ -88,7 +89,7 @@ def client():
 def test_health_reports_collections_and_llm_state(client):
     c, _ = client
     body = c.get("/health").json()
-    assert body["status"] == "ok" and body["collections"]["reviews"] == 295383
+    assert body["status"] == "ok" and body["collections"][S.REVIEWS_COLLECTION] == 295383
     assert body["llm_status"] == {"state": "disabled"} and body["recommender"]["reachable"] is True
 
 
@@ -154,31 +155,6 @@ def test_k_is_capped_by_service_limit(client):
     assert c.post("/chat", json={"message": "x", "k": 500}).status_code == 422  # schema bound
 
 
-def test_search_requires_query_or_image(client):
-    c, agent = client
-    assert c.post("/search", json={}).status_code == 422
-    assert c.post("/search", json={"query": "black shoes"}).status_code == 200
-    assert agent.requests[-1].force == "search"
-
-
-def test_recommend_and_refine_pin_the_action(client):
-    c, agent = client
-    c.post("/recommend", json={"history_skus": ["B1"]})
-    assert agent.requests[-1].force == "recommend"
-    assert c.post("/refine", json={"session_id": "missing", "message": "rẻ hơn"}).status_code == 404
-    assert c.post("/refine", json={"session_id": "sid-1", "message": "rẻ hơn"}).status_code == 200
-    assert agent.requests[-1].force == "refine"
-
-
-def test_explain_and_compare_build_actions(client):
-    c, agent = client
-    c.post("/explain", json={"product_id": 5, "question": "có bền không?"})
-    assert agent.requests[-1].action == {"type": "explain", "product_id": 5}
-    c.post("/compare", json={"product_ids": [1, 2]})
-    assert agent.requests[-1].action == {"type": "compare", "product_ids": [1, 2]}
-    assert c.post("/compare", json={"product_ids": [1]}).status_code == 422  # needs at least two
-
-
 def test_chat_action_type_is_validated(client):
     c, _ = client
     assert c.post("/chat", json={"action": {"type": "delete_everything"}}).status_code == 422
@@ -192,3 +168,11 @@ def test_delete_session(client):
 def test_service_starting_returns_503_not_500():
     rag_main.state.clear()
     assert TestClient(rag_main.app).post("/chat", json={"message": "x"}).status_code == 503
+
+
+def test_event_limit_covers_what_the_backend_sends(client):
+    """The backend sends up to 300 deliberate + 100 passive events (preferences.service); the RAG must accept all of them."""
+    c, _ = client
+    events = [{"sku": f"S{i}", "kind": "view"} for i in range(400)]
+    assert c.post("/chat", json={"message": "x", "events": events}).status_code == 200
+    assert c.post("/chat", json={"message": "x", "events": events + [{"sku": "S400", "kind": "view"}]}).status_code == 422

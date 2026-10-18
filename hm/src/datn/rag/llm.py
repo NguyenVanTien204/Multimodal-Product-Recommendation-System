@@ -28,6 +28,8 @@ class LLM(Protocol):
 
     async def complete(self, system: str, user: str, *, temperature: float = 0.2, max_tokens: int = 700, json_mode: bool = False) -> str: ...
 
+    async def chat(self, messages: list[dict[str, str]], *, temperature: float = 0.2, max_tokens: int = 700, json_mode: bool = False) -> str: ...
+
 
 @dataclass
 class OpenAICompatLLM:
@@ -88,10 +90,10 @@ class OpenAICompatLLM:
         }
 
     # ---- request -----------------------------------------------------------------
-    def _body(self, system: str, user: str, temperature: float, max_tokens: int, json_mode: bool) -> dict[str, Any]:
+    def _body(self, messages: list[dict[str, str]], temperature: float, max_tokens: int, json_mode: bool) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": messages,
             "temperature": temperature,
             "max_tokens": max(max_tokens, self.max_tokens_floor),
             "stream": False,
@@ -111,12 +113,19 @@ class OpenAICompatLLM:
     async def complete(
         self, system: str, user: str, *, temperature: float = 0.2, max_tokens: int = 700, json_mode: bool = False
     ) -> str:
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        return await self.chat(messages, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode)
+
+    async def chat(
+        self, messages: list[dict[str, str]], *, temperature: float = 0.2, max_tokens: int = 700, json_mode: bool = False
+    ) -> str:
+        """Multi-turn completion: `messages` are OpenAI-style {"role": system|user|assistant, "content": str} dicts."""
         if not self.enabled:
             raise LLMUnavailable("LLM is not configured")
         if time.monotonic() < self._open_until:
             raise LLMUnavailable(f"LLM circuit open after repeated failures ({self._last_error})")
 
-        body = self._body(system, user, temperature, max_tokens, json_mode)
+        body = self._body(messages, temperature, max_tokens, json_mode)
         t0 = time.perf_counter()
         error = "unknown error"
         try:

@@ -350,6 +350,50 @@ export async function getMyPreferences(): Promise<PreferencesSummary | null> {
   }
 }
 
+/**
+ * Record one taste event straight in the shop DB (no chat round-trip). Resolves to the event id, or null when the
+ * user is anonymous / the call failed, so the caller can fall back or roll back its optimistic state.
+ */
+export async function logPreferenceEvent(productId: number, kind: "view" | "click" | "like" | "dislike"): Promise<string | null> {
+  if (!getStoredToken()) return null;
+  try {
+    const res = await fetchWithAuth("/me/preferences/events", { method: "POST", body: JSON.stringify({ product_id: productId, kind }) });
+    if (!res.ok) return null;
+    return (await res.json()).event_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Delete one taste note the assistant learned about the user. */
+export async function deleteTasteNote(noteId: string): Promise<boolean> {
+  try {
+    const res = await fetchWithAuth(`/me/preferences/notes/${encodeURIComponent(noteId)}`, { method: "DELETE" });
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+/** Undo exactly one event (un-like / un-hide). Returns false when it could not be removed. */
+export async function undoPreferenceEvent(eventId: string): Promise<boolean> {
+  try {
+    const res = await fetchWithAuth(`/me/preferences/events/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+    return res.ok || res.status === 404; // 404 = already gone, which is the state the caller wanted
+  } catch {
+    return false;
+  }
+}
+
+const trackedViews = new Set<number>();
+
+/** Passive "the shopper opened this product" signal. Fire-and-forget, once per product per page load. */
+export function trackProductView(productId: number): void {
+  if (trackedViews.has(productId) || !getStoredToken()) return;
+  trackedViews.add(productId);
+  void logPreferenceEvent(productId, "view");
+}
+
 // ----------------- MULTIMODAL RAG CHAT -----------------
 export async function sendChat(payload: ChatRequestPayload): Promise<ChatApiResponse> {
   const res = await fetchWithAuth("/chat", {

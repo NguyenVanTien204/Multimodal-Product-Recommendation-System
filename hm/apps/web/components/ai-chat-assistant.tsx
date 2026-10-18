@@ -13,14 +13,14 @@ import {
   Scale,
   MessageSquareQuote,
   RotateCcw,
-  ThumbsUp,
-  ThumbsDown,
+  Heart,
+  EyeOff,
   Brain,
   Trash2,
 } from "lucide-react";
-import { ChatMessage, ChatProduct, ChatRequestPayload, PreferencesSummary, PreferenceUsage, Product } from "@/lib/types";
-import { formatVND, getMyPreferences, sendChat } from "@/lib/api";
-import { useCart } from "@/lib/context";
+import { ChatMessage, ChatProduct, ChatRequestPayload, PreferencesSummary, PreferenceUsage, Product, TasteNote } from "@/lib/types";
+import { deleteTasteNote, formatVND, getMyPreferences, logPreferenceEvent, sendChat, undoPreferenceEvent } from "@/lib/api";
+import { useAuth, useCart, useToast } from "@/lib/context";
 import { audienceLabel } from "@/lib/labels";
 
 interface AiChatAssistantProps {
@@ -74,6 +74,8 @@ function renderText(text: string) {
 }
 
 type Verdict = "like" | "dislike";
+/** What the shopper marked on screen. `eventId` is the stored event, kept so a second tap / "Hoàn tác" can undo exactly it. */
+type Verdicts = Record<number, { product: Product; kind: Verdict; eventId?: string }>;
 
 function usageOf(meta?: Record<string, unknown>): PreferenceUsage | null {
   const u = meta?.preferences as PreferenceUsage | undefined;
@@ -85,14 +87,18 @@ function MemoryPanel({
   memory,
   usage,
   session,
+  notes,
   onForget,
   onForgetAll,
+  onDeleteNote,
 }: {
   memory: PreferencesSummary | null;
   usage: PreferenceUsage | null;
-  session: Record<number, { product: Product; kind: Verdict }>;
+  session: Verdicts;
+  notes: TasteNote[];
   onForget: (productId: number) => void;
   onForgetAll: () => void;
+  onDeleteNote: (noteId: string) => void;
 }) {
   const sessionLiked = Object.values(session).filter((v) => v.kind === "like").map((v) => v.product);
   const sessionDisliked = Object.values(session).filter((v) => v.kind === "dislike").map((v) => v.product);
@@ -100,7 +106,7 @@ function MemoryPanel({
   const disliked = memory ? memory.disliked : sessionDisliked;
   const row = (p: Product, kind: Verdict) => (
     <li key={`${kind}-${p.id}`} className="flex items-center gap-2 text-[11px] text-slate-700">
-      {kind === "like" ? <ThumbsUp className="w-3 h-3 text-emerald-600 flex-shrink-0" /> : <ThumbsDown className="w-3 h-3 text-rose-500 flex-shrink-0" />}
+      {kind === "like" ? <Heart className="w-3 h-3 text-emerald-600 fill-emerald-600 flex-shrink-0" /> : <EyeOff className="w-3 h-3 text-rose-500 flex-shrink-0" />}
       <span className="truncate flex-1" title={p.name}>{p.name}</span>
       {memory && (
         <button onClick={() => onForget(p.id)} title="Bỏ khỏi sở thích" className="text-slate-400 hover:text-rose-600">
@@ -112,15 +118,35 @@ function MemoryPanel({
   return (
     <div className="px-4 py-3 border-b border-slate-100 bg-emerald-50/40 text-xs space-y-2" data-testid="memory-panel">
       <p className="text-slate-600 leading-snug">
-        Stylist ghi nhận gu thời trang từ các món đồ bạn bấm Thích (👍) hoặc Không thích (👎). Những món bạn ưng ý sẽ giúp hệ thống chọn lọc các bộ trang phục ngày càng chuẩn phong cách của bạn hơn.
+        Stylist ghi nhận gu thời trang từ các món đồ bạn bấm Lưu (♥) hoặc Ẩn, những sản phẩm bạn mở xem và cả những gì bạn chia sẻ khi trò chuyện. Món đã ẩn sẽ không được gợi ý lại; bạn có thể hoàn tác bất cứ lúc nào.
       </p>
+      <div>
+        <p className="text-[11px] font-semibold text-slate-700 mb-1">Stylist đã hiểu về bạn</p>
+        {notes.length === 0 ? (
+          <p className="text-[11px] text-slate-500">Chưa có ghi chú nào. Hãy kể về phong cách, màu sắc hay ngân sách bạn thích khi trò chuyện.</p>
+        ) : (
+          <ul className="space-y-1" data-testid="taste-notes">
+            {notes.map((n) => (
+              <li key={n.note_id} className="flex items-center gap-2 text-[11px] text-slate-700">
+                <Brain className="w-3 h-3 text-emerald-600 flex-shrink-0" />
+                <span className="flex-1">{n.text}</span>
+                {memory && (
+                  <button onClick={() => onDeleteNote(n.note_id)} title="Xóa ghi chú này" className="text-slate-400 hover:text-rose-600">
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {usage && (
         <p className="text-[11px] text-emerald-800 bg-white border border-emerald-200 rounded-lg px-2 py-1.5">
           Gợi ý mới nhất đã được điều chỉnh phù hợp với sở thích và phản hồi gần đây của bạn.
         </p>
       )}
       {liked.length + disliked.length === 0 ? (
-        <p className="text-[11px] text-slate-500">Chưa có món đồ nào được ghi nhận. Hãy bấm 👍/👎 trên một sản phẩm để lưu gu của bạn.</p>
+        <p className="text-[11px] text-slate-500">Chưa có món đồ nào được ghi nhận. Hãy bấm Lưu (♥) hoặc Ẩn trên một sản phẩm để lưu gu của bạn.</p>
       ) : (
         <ul className="space-y-1">
           {liked.map((p) => row(p, "like"))}
@@ -129,12 +155,51 @@ function MemoryPanel({
       )}
       <div className="flex items-center justify-between text-[10px] text-slate-500">
         <span>{memory ? `Đã lưu vào hồ sơ tài khoản (${memory.event_count} tương tác).` : "Chưa đăng nhập: ghi nhớ tạm thời trong phiên trò chuyện này."}</span>
-        {memory && memory.event_count > 0 && (
+        {memory && (memory.event_count > 0 || notes.length > 0) && (
           <button onClick={onForgetAll} className="font-semibold text-rose-600 hover:underline">
             Đặt lại sở thích
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+type TraceStep = { thought?: string; tools?: string[]; final?: boolean };
+
+const TOOL_LABEL: Record<string, string> = {
+  search_products: "Tìm sản phẩm",
+  recommend_for_me: "Gợi ý cá nhân hóa",
+  find_similar: "Tìm món tương tự",
+  get_product_info: "Xem chi tiết & nhận xét",
+  compare_products: "So sánh",
+  save_feedback: "Ghi nhận thích/không thích",
+  remember: "Ghi nhớ sở thích",
+  forget_note: "Xóa ghi chú",
+};
+
+/** How the agent got to this answer (ReAct steps): what it thought and which tools it called. */
+function AgentTrace({ meta }: { meta?: Record<string, unknown> }) {
+  const [open, setOpen] = useState(false);
+  const steps = meta?.agent === "react" && Array.isArray(meta.steps) ? (meta.steps as TraceStep[]) : [];
+  if (steps.length === 0) return null;
+  const used = steps.flatMap((s) => s.tools ?? []);
+  return (
+    <div className="mt-1.5 w-full">
+      <button onClick={() => setOpen((v) => !v)} className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1">
+        <Brain className="w-3 h-3" />
+        {open ? "Ẩn" : "Xem"} cách trợ lý suy luận{used.length ? ` (${used.length} thao tác)` : ""}
+      </button>
+      {open && (
+        <ol className="mt-1 space-y-1 text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg px-2.5 py-2 list-decimal list-inside" data-testid="agent-trace">
+          {steps.map((s, i) => (
+            <li key={i}>
+              {s.thought}
+              {s.tools?.length ? <span className="text-emerald-700 font-semibold"> → {s.tools.map((t) => TOOL_LABEL[t] ?? t).join(", ")}</span> : null}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -172,6 +237,8 @@ function EvidenceList({ item }: { item: ChatProduct }) {
 
 export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatAssistantProps) {
   const { addItem } = useCart();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(!isFloating);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -181,7 +248,10 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [memory, setMemory] = useState<PreferencesSummary | null>(null);
-  const [sessionVerdicts, setSessionVerdicts] = useState<Record<number, { product: Product; kind: Verdict }>>({});
+  const [sessionVerdicts, setSessionVerdicts] = useState<Verdicts>({});
+  const [notes, setNotes] = useState<TasteNote[]>([]); // taste notes the assistant has learned (from the latest answer)
+  const verdictsRef = useRef<Verdicts>({}); // latest marks, readable from async callbacks that outlive a render
+  verdictsRef.current = sessionVerdicts;
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -206,6 +276,7 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
     try {
       const data = await sendChat({ ...payload, session_id: sessionId });
       setSessionId(data.session_id);
+      if (data.notes) setNotes(data.notes);
       setMessages((prev) => [
         ...prev,
         {
@@ -237,14 +308,74 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
     }
   };
 
-  /** 👍/👎 on a result card: goes through the chat so the assistant records it and (for 👎) refreshes the list. */
-  const giveFeedback = (item: ChatProduct, idx: number, kind: Verdict) => {
-    if (isTyping) return;
-    setSessionVerdicts((prev) => ({ ...prev, [item.product.id]: { product: item.product, kind } }));
-    void send(
-      { message: "", action: { type: "feedback", kind, product_id: item.product.id } },
-      kind === "like" ? `👍 Thích sản phẩm ${idx + 1}` : `👎 Không thích sản phẩm ${idx + 1}`,
-    );
+  const setVerdict = (productId: number, next: Verdicts[number] | null) =>
+    setSessionVerdicts((prev) => {
+      const rest = { ...prev };
+      if (next) rest[productId] = next;
+      else delete rest[productId];
+      return rest;
+    });
+
+  /**
+   * Lưu (♥) / Ẩn on a result card. Logged-in shoppers: the mark is applied instantly and stored in the shop DB in the
+   * background — no chat bubble, no waiting; the next chat turn reads it back from the DB. Anonymous shoppers have no
+   * account to store it in, so it still goes through the chat session. Tapping the same mark again undoes it.
+   */
+  const giveFeedback = async (item: ChatProduct, idx: number, kind: Verdict) => {
+    const product = item.product;
+    const current = verdictsRef.current[product.id];
+    if (current?.kind === kind) return void undoVerdict(product.id);
+
+    if (!user) {
+      if (isTyping) return;
+      setVerdict(product.id, { product, kind });
+      void send(
+        { message: "", action: { type: "feedback", kind, product_id: product.id } },
+        kind === "like" ? `Lưu sản phẩm ${idx + 1}` : `Ẩn sản phẩm ${idx + 1}`,
+      );
+      return;
+    }
+
+    setVerdict(product.id, { product, kind });
+    const eventId = await logPreferenceEvent(product.id, kind);
+    if (!eventId) {
+      setVerdict(product.id, current ?? null);
+      showToast("Chưa lưu được phản hồi, bạn thử lại nhé", "error");
+      return;
+    }
+    if (verdictsRef.current[product.id]?.kind !== kind) {
+      void undoPreferenceEvent(eventId); // the shopper already took it back while the request was in flight
+      return;
+    }
+    setVerdict(product.id, { product, kind, eventId });
+    if (memoryOpen) void refreshMemory();
+  };
+
+  const undoVerdict = async (productId: number) => {
+    const current = verdictsRef.current[productId];
+    if (!current) return;
+    if (!user) {
+      forget(productId); // the anonymous mark lives in the chat session, which has to drop it too
+      return;
+    }
+    setVerdict(productId, null);
+    if (current.eventId && !(await undoPreferenceEvent(current.eventId))) {
+      setVerdict(productId, current);
+      showToast("Chưa hoàn tác được, bạn thử lại nhé", "error");
+      return;
+    }
+    if (memoryOpen) void refreshMemory();
+  };
+
+  const deleteNote = async (noteId: string) => {
+    const previous = notes;
+    setNotes((prev) => prev.filter((n) => n.note_id !== noteId));
+    if (!(await deleteTasteNote(noteId))) {
+      setNotes(previous);
+      showToast("Chưa xóa được ghi chú, bạn thử lại nhé", "error");
+      return;
+    }
+    if (memoryOpen) void refreshMemory();
   };
 
   /** Through the chat too: the gateway deletes the stored rows and the RAG session drops its own copy. */
@@ -372,7 +503,7 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
       </div>
 
       {memoryOpen && (
-        <MemoryPanel memory={memory} usage={latestUsage} session={sessionVerdicts} onForget={(id) => forget(id)} onForgetAll={() => forget()} />
+        <MemoryPanel memory={memory} usage={latestUsage} session={sessionVerdicts} notes={memory?.notes ?? notes} onForget={(id) => forget(id)} onForgetAll={() => forget()} onDeleteNote={deleteNote} />
       )}
 
       {/* CHAT MESSAGES */}
@@ -397,6 +528,8 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                 {msg.sender === "assistant" ? renderText(msg.content) : msg.content}
               </div>
 
+              <AgentTrace meta={msg.meta} />
+
               {msg.filterChips && msg.filterChips.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {msg.filterChips.map((c) => (
@@ -413,16 +546,27 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                   {msg.chatProducts.map((item, idx) => {
                     const p = item.product;
                     const verdict = sessionVerdicts[p.id]?.kind;
+                    if (verdict === "dislike") {
+                      return (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 text-[11px] text-slate-500"
+                        >
+                          <span className="truncate" title={p.name}>
+                            Đã ẩn “{p.name}” — sẽ không gợi ý lại
+                          </span>
+                          <button onClick={() => void undoVerdict(p.id)} className="flex-shrink-0 font-semibold text-emerald-700 hover:underline">
+                            Hoàn tác
+                          </button>
+                        </div>
+                      );
+                    }
                     return (
                       <div
                         key={p.id}
                         onClick={() => onSelectProduct?.(p)}
                         className={`p-2.5 rounded-xl bg-slate-50 hover:bg-white border cursor-pointer transition-all group shadow-2xs hover:shadow-xs ${
-                          verdict === "like"
-                            ? "border-emerald-400"
-                            : verdict === "dislike"
-                              ? "border-rose-200 opacity-60"
-                              : "border-slate-200 hover:border-emerald-500/50"
+                          verdict === "like" ? "border-emerald-400" : "border-slate-200 hover:border-emerald-500/50"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -444,9 +588,9 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                                     giá tham khảo
                                   </span>
                                 )}
-                                {(item.brand || item.product_type || item.colour) && (
+                                {(item.product_type || item.colour) && (
                                   <span className="text-[10px] text-slate-500">
-                                    {item.brand || [item.product_type, item.colour].filter(Boolean).join(" · ")}
+                                    {[item.product_type, item.colour].filter(Boolean).join(" · ")}
                                   </span>
                                 )}
                                 {item.audience && item.audience !== "other" && (
@@ -484,7 +628,7 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                         )}
                         <EvidenceList item={item} />
 
-                        <div className="mt-2 flex items-center gap-1.5">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -508,30 +652,29 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                               e.stopPropagation();
                               giveFeedback(item, idx, "like");
                             }}
-                            disabled={isTyping}
-                            title="Thích — stylist sẽ ưu tiên phong cách này"
-                            aria-label={`Thích sản phẩm ${idx + 1}`}
+                            disabled={isTyping && !user}
+                            title={verdict === "like" ? "Bấm lại để bỏ lưu" : "Lưu — stylist sẽ ưu tiên phong cách này"}
+                            aria-label={`Lưu sản phẩm ${idx + 1}`}
                             aria-pressed={verdict === "like"}
-                            className={`p-1 rounded-md border transition-colors disabled:opacity-40 ${
-                              verdict === "like" ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-200 text-slate-500 hover:border-emerald-500 hover:text-emerald-700"
+                            className={`px-2 py-1 rounded-md border text-[10px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-40 ${
+                              verdict === "like" ? "bg-emerald-600 border-emerald-600 text-white" : "bg-white border-slate-200 text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
                             }`}
                           >
-                            <ThumbsUp className="w-3 h-3" />
+                            <Heart className={`w-3 h-3 ${verdict === "like" ? "fill-white" : ""}`} />
+                            {verdict === "like" ? "Đã lưu" : "Lưu"}
                           </button>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               giveFeedback(item, idx, "dislike");
                             }}
-                            disabled={isTyping}
-                            title="Không thích — stylist sẽ không gợi ý lại"
-                            aria-label={`Không thích sản phẩm ${idx + 1}`}
-                            aria-pressed={verdict === "dislike"}
-                            className={`p-1 rounded-md border transition-colors disabled:opacity-40 ${
-                              verdict === "dislike" ? "bg-rose-600 border-rose-600 text-white" : "bg-white border-slate-200 text-slate-500 hover:border-rose-400 hover:text-rose-600"
-                            }`}
+                            disabled={isTyping && !user}
+                            title="Ẩn — stylist sẽ không gợi ý lại (có thể hoàn tác)"
+                            aria-label={`Ẩn sản phẩm ${idx + 1}`}
+                            className="px-2 py-1 rounded-md border text-[10px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-40 bg-white border-slate-200 text-slate-600 hover:border-rose-400 hover:text-rose-600"
                           >
-                            <ThumbsDown className="w-3 h-3" />
+                            <EyeOff className="w-3 h-3" />
+                            Ẩn
                           </button>
                           {msg.chatProducts!.length > 1 && (
                             <label

@@ -235,3 +235,7 @@ hm/deploy/azure/config.env
 # H&M: checkpoint lớn (tower ~490MB/bản) không đưa vào git; số liệu nhỏ nằm ở hm/docs/results/
 hm/checkpoints/*.pt
 hm/checkpoints/*.zip
+
+# Next.js build artifacts
+hm/apps/web/tsconfig.tsbuildinfo
+hm/apps/web/.next/

@@ -21,7 +21,6 @@ class SearchFilters:
 
     min_price: float | None = None
     max_price: float | None = None
-    brands: tuple[str, ...] = ()
     category_slugs: tuple[str, ...] = ()
     min_rating: float | None = None
     exclude_product_ids: tuple[int, ...] = ()
@@ -33,7 +32,6 @@ class SearchFilters:
         return not (
             self.min_price is not None
             or self.max_price is not None
-            or self.brands
             or self.category_slugs
             or self.min_rating is not None
             or self.exclude_product_ids
@@ -57,7 +55,6 @@ class SearchFilters:
         return cls(
             min_price=data.get("min_price"),
             max_price=data.get("max_price"),
-            brands=tuple(data.get("brands") or ()),
             category_slugs=tuple(data.get("category_slugs") or ()),
             min_rating=data.get("min_rating"),
             exclude_product_ids=tuple(int(x) for x in (data.get("exclude_product_ids") or ())),
@@ -72,10 +69,6 @@ class SearchFilters:
             return False
         if self.max_price is not None and (price is None or price > self.max_price):
             return False
-        if self.brands:
-            brand = (payload.get(S.P_BRAND) or "").lower()
-            if brand not in {b.lower() for b in self.brands}:
-                return False
         if self.category_slugs and payload.get(S.P_CATEGORY_SLUG) not in self.category_slugs:
             return False
         if self.min_rating is not None:
@@ -98,8 +91,6 @@ class SearchFilters:
         must_not: list[Any] = []
         if self.min_price is not None or self.max_price is not None:
             must.append(qm.FieldCondition(key=S.P_PRICE, range=qm.Range(gte=self.min_price, lte=self.max_price)))
-        if self.brands:
-            must.append(qm.FieldCondition(key=S.P_BRAND, match=qm.MatchAny(any=list(self.brands))))
         if self.category_slugs:
             must.append(qm.FieldCondition(key=S.P_CATEGORY_SLUG, match=qm.MatchAny(any=list(self.category_slugs))))
         if self.min_rating is not None:
@@ -123,8 +114,6 @@ class SearchFilters:
             out.append(f"Giá ≤ {_fmt(self.max_price)}{currency}")
         elif self.min_price is not None:
             out.append(f"Giá ≥ {_fmt(self.min_price)}{currency}")
-        if self.brands:
-            out.append("Thương hiệu: " + ", ".join(self.brands))
         if self.category_slugs:
             out.append("Danh mục: " + ", ".join(self.category_slugs))
         if self.min_rating is not None:

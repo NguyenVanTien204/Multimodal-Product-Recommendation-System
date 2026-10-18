@@ -27,7 +27,7 @@ class Product(Base):
     image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
-    # H&M catalog facets (null for the legacy Amazon catalog): women|men|divided|kids|baby|other, and
+    # H&M catalog facets: audience = women|men|divided|kids|baby|other, attributes =
     # {product_type, product_group, colour, appearance, section, department, sold_28d}
     audience: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
     attributes: Mapped[dict | None] = mapped_column(JSON, nullable=True)

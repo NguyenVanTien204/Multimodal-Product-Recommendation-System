@@ -14,7 +14,7 @@ import {
   RotateCcw
 } from "lucide-react";
 import { Product, SimilarProduct } from "@/lib/types";
-import { formatVND, getProductDetail, getSimilarProducts } from "@/lib/api";
+import { formatVND, getProductDetail, getSimilarProducts, trackProductView } from "@/lib/api";
 import { useCart, useCompare } from "@/lib/context";
 
 interface ProductDetailModalProps {
@@ -38,6 +38,11 @@ export function ProductDetailModal({
   const [justAdded, setJustAdded] = useState(false);
   const [similarItems, setSimilarItems] = useState<{ product: Product; score: number }[]>([]);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
+
+  const productId = product?.id;
+  useEffect(() => {
+    if (productId !== undefined) trackProductView(productId);
+  }, [productId]);
 
   useEffect(() => {
     if (!product) return;

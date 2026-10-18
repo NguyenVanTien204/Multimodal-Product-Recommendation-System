@@ -7,10 +7,10 @@
 ```
 Web (Next.js) → Backend (FastAPI + Postgres mini_market_hm) → RAG service ─┬ Qdrant hm_products (512-d, ảnh + văn bản)
                                                                            ├ Qdrant hm_reviews (đánh giá minh hoạ)
-                                                                           └ Recommender service (DATN_ENGINE=hm)
+                                                                           └ Recommender service
                                                                                tower + luật phục vụ + 7 nguồn + LightGBM
 ```
-Amazon vẫn còn nguyên (database `mini_market`, collection `products`/`reviews`, `DATN_ENGINE=amazon`) làm đối chứng và đường lùi; đổi qua lại bằng biến môi trường, không cần dựng lại dữ liệu.
+Dữ liệu Amazon cũ (database `mini_market`, collection `products`/`reviews`) vẫn nằm trong volume nhưng mã phục vụ nó đã gỡ khỏi `hm/` (15/10/2026, còn trong lịch sử git).
 
 ## 2. Mô hình gợi ý (D4)
 

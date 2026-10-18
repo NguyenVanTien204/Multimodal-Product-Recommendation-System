@@ -14,7 +14,7 @@
 
 ## Điều cần biết
 
-- `datn_legacy` **không** được `hm/src/datn` import. Chiều ngược lại có một chỗ: `hm/apps/recommender` (nhánh `DATN_ENGINE=amazon`) import `datn_legacy.recommenders.{reranker,user_tower}`.
+- `hm/` không import `datn_legacy` (từ 15/10/2026 service recommender chỉ còn engine H&M). Mã Amazon cũ đã gỡ khỏi `hm/` (indexer 152k, `vectordb`, script import backend) nằm trong `legacy/scripts/backend_import/` hoặc lịch sử git.
 - Lệnh CLI cũ vẫn dùng được sau khi cài `pip install -e ".[dev]"`: `datn-data`, `datn-balanced-data`, `datn-user-tower`, `datn-checkpoint` (trỏ tới `datn_legacy.*`).
 - Script `legacy/scripts/eval_*.py` chạy từ gốc repo: `PYTHONPATH=legacy/src:legacy/scripts python legacy/scripts/eval_sampled.py`.
 - Test nhánh này: `python -m pytest legacy/tests`. Có 1 test lỗi sẵn từ trước khi tách thư mục: `test_coveo_pipeline.py::test_dense_temporal_slice_keeps_coherent_active_catalog` (DuckDB không cho tham số có chuẩn bị ở câu lệnh không phải câu cuối trong `coveo_dense.py`).

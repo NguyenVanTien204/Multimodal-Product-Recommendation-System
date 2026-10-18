@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field
 class FiltersIn(BaseModel):
     min_price: float | None = Field(default=None, ge=0, description="VND")
     max_price: float | None = Field(default=None, ge=0, description="VND")
-    brands: list[str] = Field(default_factory=list)
     category_slugs: list[str] = Field(default_factory=list)
     min_rating: float | None = Field(default=None, ge=1, le=5)
     exclude_product_ids: list[int] = Field(default_factory=list)
@@ -39,49 +38,30 @@ class EventOut(BaseModel):
     source: str
 
 
+class NoteIn(BaseModel):
+    note_id: str | None = Field(default=None, max_length=32)
+    text: str = Field(min_length=1, max_length=200)
+    kind: str = Field(default="other", max_length=16)
+    ts: float | None = None
+
+
+class NoteOut(BaseModel):
+    note_id: str
+    text: str
+    kind: str
+    ts: float
+
+
 class ChatIn(BaseModel):
     message: str = Field(default="", max_length=2000)
     session_id: str | None = Field(default=None, max_length=64)
     image_base64: str | None = Field(default=None, description="Raw base64 or a data: URL of the uploaded photo")
     history_skus: list[str] = Field(default_factory=list, description="Shop cart/order SKUs, oldest first")
-    events: list[EventIn] = Field(default_factory=list, max_length=300, description="Durable like/dislike/click events of this user")
+    events: list[EventIn] = Field(default_factory=list, max_length=400, description="Durable like/dislike/click events of this user")
+    notes: list[NoteIn] | None = Field(default=None, max_length=40, description="Durable taste notes of a signed-in user; null = anonymous (session-only memory)")
     action: ChatAction | None = None
     filters: FiltersIn | None = None
     k: int | None = Field(default=None, ge=1, le=12)
-
-
-class SearchIn(BaseModel):
-    query: str = Field(default="", max_length=500)
-    image_base64: str | None = None
-    session_id: str | None = None
-    filters: FiltersIn | None = None
-    history_skus: list[str] = Field(default_factory=list)
-    k: int | None = Field(default=None, ge=1, le=12)
-
-
-class RecommendIn(BaseModel):
-    history_skus: list[str] = Field(default_factory=list)
-    session_id: str | None = None
-    filters: FiltersIn | None = None
-    k: int | None = Field(default=None, ge=1, le=12)
-
-
-class RefineIn(BaseModel):
-    session_id: str
-    message: str = Field(min_length=1, max_length=500)
-    k: int | None = Field(default=None, ge=1, le=12)
-
-
-class ExplainIn(BaseModel):
-    product_id: int
-    question: str = Field(default="", max_length=500)
-    session_id: str | None = None
-
-
-class CompareIn(BaseModel):
-    product_ids: list[int] = Field(min_length=2, max_length=4)
-    question: str = Field(default="", max_length=500)
-    session_id: str | None = None
 
 
 class EvidenceOut(BaseModel):
@@ -99,8 +79,6 @@ class ProductOut(BaseModel):
     product_id: int
     sku: str
     title: str
-    brand: str | None = None
-    category: str | None = None
     price: float | None = None
     price_estimated: bool = False
     image_url: str | None = None
@@ -129,6 +107,8 @@ class ChatOut(BaseModel):
     meta: dict[str, Any] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
     events: list[EventOut] = Field(default_factory=list, description="Feedback recorded during this turn; the caller persists it")
+    notes: list[NoteOut] = Field(default_factory=list, description="The shopper's taste notes after this turn")
+    notes_changed: bool = Field(default=False, description="True when the caller should replace its stored notes with `notes`")
 
 
 class HealthOut(BaseModel):
@@ -136,6 +116,7 @@ class HealthOut(BaseModel):
     encoder_loaded: bool
     encoder_ok: bool
     llm: str
+    agent_mode: str = ""
     llm_status: dict[str, Any] = Field(default_factory=dict)
     collections: dict[str, int]
     recommender: dict[str, Any]

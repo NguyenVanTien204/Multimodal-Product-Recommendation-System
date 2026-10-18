@@ -12,9 +12,9 @@ from ..catalog.models import Product
 from ..catalog.schemas import ProductOut
 from ..core.config import settings
 from ..core.database import get_db
-from ..preferences.service import forget, load_events, persist_events
-from ..recommendations.service import _recent_product_ids, _skus_for_product_ids
-from .schemas import ChatIn, ChatOut, ChatProductOut, EvidenceOut
+from ..preferences.service import forget, load_events, load_notes, persist_events, replace_notes
+from ..recommendations.service import recent_product_ids, skus_for_product_ids
+from .schemas import ChatIn, ChatOut, ChatProductOut, EvidenceOut, NoteOut
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -69,7 +69,7 @@ async def chat(payload: ChatIn, user: User | None = Depends(optional_user), db: 
         forget(db, user, payload.action.product_id)
 
     # Shop-side purchase intent (cart / recent orders) becomes the model's interaction history.
-    history_skus = _skus_for_product_ids(db, _recent_product_ids(db, user, limit=10)) if user else []
+    history_skus = skus_for_product_ids(db, recent_product_ids(db, user, limit=10)) if user else []
     body = {
         "message": payload.message,
         "session_id": payload.session_id,
@@ -77,6 +77,8 @@ async def chat(payload: ChatIn, user: User | None = Depends(optional_user), db: 
         "history_skus": history_skus,
         # Durable taste memory (likes/dislikes/clicks from earlier sessions); the RAG service weighs and decays it.
         "events": load_events(db, user) if user else [],
+        # Free-text taste notes the agent learned earlier; null for anonymous users (their notes live in the chat session only).
+        "notes": load_notes(db, user) if user else None,
         "action": payload.action.model_dump(exclude_none=True) if payload.action else None,
         "filters": payload.filters.model_dump(exclude_none=True) if payload.filters else None,
     }
@@ -99,6 +101,13 @@ async def chat(payload: ChatIn, user: User | None = Depends(optional_user), db: 
             db.rollback()
             log.exception("could not persist preference events")
 
+    if user and data.get("notes_changed"):
+        try:
+            replace_notes(db, user, data.get("notes") or [])
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            log.exception("could not persist taste notes")
+
     ids = [p["product_id"] for p in data.get("products", [])]
     rows = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(ids), Product.is_active.is_(True)))} if ids else {}
     products = []
@@ -110,7 +119,6 @@ async def chat(payload: ChatIn, user: User | None = Depends(optional_user), db: 
             ChatProductOut(
                 product=ProductOut.model_validate(row, from_attributes=True),  # live price/stock from Postgres
                 score=item.get("score", 0.0),
-                brand=item.get("brand"),
                 price_estimated=item.get("price_estimated", False),
                 avg_rating=item.get("avg_rating"),
                 review_count=item.get("review_count", 0),
@@ -131,6 +139,7 @@ async def chat(payload: ChatIn, user: User | None = Depends(optional_user), db: 
         filter_chips=data.get("filter_chips", []),
         suggestions=data.get("suggestions", []),
         citations=data.get("citations", []),
+        notes=[NoteOut(**{k: n[k] for k in NoteOut.model_fields if k in n}) for n in data.get("notes", [])],
         meta=data.get("meta", {}),
         warnings=data.get("warnings", []),
     )

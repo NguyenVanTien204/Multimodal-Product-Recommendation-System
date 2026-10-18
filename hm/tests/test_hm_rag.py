@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from datn.agent.intent import parse_audiences, parse_intent
-from datn.agent.orchestrator import colour_groups
+from datn.agent.filters import colour_groups
 from datn.rag.answer import template_compare, template_explain, template_search
 from datn.rag.context import EvidenceContext
 from datn.rag.evidence import Review
@@ -38,7 +38,7 @@ def test_colour_groups_maps_base_colours_to_catalog_groups():
     assert colour_groups(["white"], COLOURS) == ("White",)          # "Off White" is not plain white
     assert colour_groups(["navy blue"], COLOURS) == ("Dark Blue",)
     assert colour_groups(["blue"], COLOURS) == ("Dark Blue", "Light Blue", "Blue")
-    assert colour_groups(["red"], []) == ()                          # Amazon: no colour facet -> no hard filter
+    assert colour_groups(["red"], []) == ()                          # no colour facet loaded -> no hard filter
 
 
 def test_filters_audience_and_colour():
@@ -93,7 +93,7 @@ def test_encoder_cuts_to_catalog_size(monkeypatch):
     assert np.allclose(y, expected, atol=1e-6)
 
 
-def test_compare_names_type_and_colour_when_there_is_no_brand():
+def test_compare_names_type_and_colour():
     a, b = _ctx(True), _ctx(True)
     if a is None:
         pytest.skip("EvidenceContext has no build()")

@@ -20,10 +20,9 @@ class PersonalRanking:
 
 
 class RecommenderClient:
-    """HTTP client for the checkpointed Amazon model service (hm/apps/recommender).
+    """HTTP client for the recommender service (hm/apps/recommender).
 
-    That service wraps the frozen User Tower (retrieval) + Residual Listwise
-    Reranker checkpoints (`user_tower_balanced_v1` + `reranker_v2`). The chat
+    That service wraps the frozen H&M User Tower (retrieval) + LightGBM reranker. The chat
     agent treats it as an optional signal: any failure returns None and the
     caller falls back to content-based similarity, so chat never depends on it.
     """

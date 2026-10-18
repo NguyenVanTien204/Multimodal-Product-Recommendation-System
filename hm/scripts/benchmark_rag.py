@@ -97,7 +97,7 @@ def nvidia_smi() -> dict:
 def sample_image_b64(url: str) -> str:
     """A real product photo if reachable, else a synthetic image (still exercises the encoder)."""
     try:
-        r, _ = post(url, "/search", {"query": "leather handbag", "k": 1})
+        r, _ = post(url, "/chat", {"message": "black top", "k": 1})
         img_url = r["products"][0]["image_url"]
         req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
         raw = urllib.request.urlopen(req, timeout=20).read()
@@ -136,7 +136,6 @@ def main() -> None:
             first, _ = post(url, "/chat", {"message": TEXT_QUERIES[i % 5]})  # setup turn, not timed
             sid = first["session_id"]
             pid = first["products"][0]["product_id"] if first["products"] else 1
-            pid2 = first["products"][1]["product_id"] if len(first["products"]) > 1 else 2
             if kind == "refine_price":
                 return post(url, "/chat", {"message": "rẻ hơn", "session_id": sid})
             if kind == "refine_colour":

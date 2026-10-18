@@ -70,7 +70,7 @@ Trích xuất các đặc trưng ngữ nghĩa từ hình ảnh, văn bản sản
 ---
 
 ### ⚪ Pha 3: Xây dựng cơ chế Tìm kiếm lai & Indexing (FAISS Index & Hybrid Retrieval)
-*Trạng thái: Đã hoàn thành (DONE) — dùng **Qdrant** thay FAISS (xem `hm/docs/qdrant_vector_db_design.md`): collection `products` (152.086 điểm, vector ảnh + text, lọc giá/thương hiệu/rating) và tìm kiếm lai bằng weighted RRF*
+*Trạng thái: Đã hoàn thành (DONE) — dùng **Qdrant** thay FAISS (xem `legacy/docs/qdrant_vector_db_design.md`): collection `products` (152.086 điểm, vector ảnh + text, lọc giá/thương hiệu/rating) và tìm kiếm lai bằng weighted RRF*
 
 Xây dựng cơ sở dữ liệu vector và bộ máy tìm kiếm sản phẩm tương tự phục vụ quá trình sinh ứng viên gợi ý nhanh (Candidate Generation).
 
