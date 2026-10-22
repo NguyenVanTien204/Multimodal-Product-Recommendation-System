@@ -1,0 +1,6 @@
+# Public entry point: automatic HTTPS (Let's Encrypt, HTTP-01 on port 80) in front of the Next.js web container.
+# The browser only ever talks to this origin; the web app's /api/* route proxies to the backend inside the compose network.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}

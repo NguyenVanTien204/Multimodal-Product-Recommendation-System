@@ -126,3 +126,12 @@ def test_cold_slots_every_n(rec):
 
 def test_interleave_cold_helper():
     assert interleave_cold([1, 2, 3, 4, 5, 6], [9, 8], every=3) == [1, 2, 9, 3, 4, 8, 5, 6]
+
+
+def test_exclude_item_ids_are_never_returned_even_when_history_is_kept(rec, artifacts):
+    _, ids = artifacts
+    base = [r.item_id for r in rec.recommend([ids[4]], k=5).recommendations]
+    out = rec.recommend([ids[4]], k=5, exclude_item_ids=[base[0], base[1], "not-an-item"])
+    got = [r.item_id for r in out.recommendations]
+    assert base[0] not in got and base[1] not in got and len(got) == 5
+    assert base[0] not in [r.item_id for r in rec.recommend([ids[4]], k=50, exclude_history=False, exclude_item_ids=[base[0]]).recommendations]

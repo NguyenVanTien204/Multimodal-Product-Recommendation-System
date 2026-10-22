@@ -1,0 +1,30 @@
+# Public HTTPS on top of the Azure overlay:
+#   docker compose -f docker-compose.yml -f deploy/azure/docker-compose.azure.yml -f deploy/azure/docker-compose.public.yml --profile ai up -d --build web caddy
+# Needs DOMAIN=<fqdn> in .env and NSG ports 80/443 open. Only Caddy is exposed; every other service stays on 127.0.0.1.
+services:
+  web:
+    build:
+      args:
+        # Same-origin: the browser calls https://<domain>/api/..., handled by app/api/[...path] -> backend.
+        NEXT_PUBLIC_API_URL: /api
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: datn-caddy
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

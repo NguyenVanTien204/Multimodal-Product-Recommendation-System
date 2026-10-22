@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 
 import numpy as np
+from datn.agent.preferences import PreferenceEvent, PreferenceProfile, merge_history
 from datn.recommenders.hm import HMRecommender
 from fastapi import FastAPI, HTTPException
 
@@ -61,15 +62,22 @@ def recommend(payload: RecommendIn):
         raise HTTPException(503, "Model is not loaded yet")
 
     cold_every = settings.hm_cold_every if payload.cold_every is None else payload.cold_every
+    # Same maths as the chat agent: liked/engaged items count as if they were in the cart, disliked ones are dropped.
+    profile = PreferenceProfile.from_events(PreferenceEvent.from_dict(e.model_dump()) for e in payload.events)
+    negatives = profile.negatives()
+    history = merge_history(payload.history, profile.positives(settings.max_history), negatives, settings.max_history)
     result = pipeline.recommend(
-        payload.history[-settings.max_history :],
+        history,
         k=min(payload.k, settings.max_k),
         cold_every=cold_every,
         exclude_history=payload.exclude_history,
         allowed=state.get("allowed"),
+        exclude_item_ids=negatives,
     )
     return RecommendOut(
         source=result.source,
         model_version=settings.hm_model_version,
         recommendations=[RecommendationOut(item_id=r.item_id, score=r.score) for r in result.recommendations],
+        history_used=len(history),
+        excluded=len(negatives),
     )

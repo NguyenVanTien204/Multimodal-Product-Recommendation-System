@@ -11,6 +11,7 @@ from ..cart.models import Cart
 from ..catalog.models import Product
 from ..core.config import settings
 from ..orders.models import Order
+from ..preferences.service import explicit_state, load_events
 
 PRODUCT_COLLECTION = settings.qdrant_product_collection
 
@@ -44,15 +45,16 @@ def similar_product_ids(product_id: int, limit: int) -> list[tuple[int, float]]:
     return [(int(point.id), float(point.score)) for point in query if int(point.id) != product_id][:limit]
 
 
-async def _call_recommender(history_skus: list[str], k: int) -> list[tuple[str, float]] | None:
-    """POST to the recommender service (hm/apps/recommender). Returns None (never raises) on any failure."""
+async def _call_recommender(history_skus: list[str], k: int, events: list[dict] | None = None) -> list[tuple[str, float]] | None:
+    """POST to the recommender service (hm/apps/recommender). Returns None (never raises) on any failure.
+    `events` = the shopper's taste memory: the service treats liked items like cart items and never returns disliked ones."""
     if not settings.datn_recommender_url:
         return None
     try:
         async with httpx.AsyncClient(timeout=8) as client:
             response = await client.post(
                 f"{settings.datn_recommender_url.rstrip('/')}/recommend",
-                json={"history": history_skus, "k": k},
+                json={"history": history_skus, "k": k, "events": events or []},
             )
         if response.is_error:
             return None
@@ -91,9 +93,11 @@ async def get_ai_recommendations_for_user(db: Session, user: User | None = None,
     """The home-page 'for you' list: the recommender's ranking for the shopper's cart/orders, topped up with one
     product per category when the service is down or returns too few."""
     recent_ids = recent_product_ids(db, user) if user else []
-    seen_ids = set(recent_ids)
+    # Taste memory (shared with the chat agent): likes join the history like cart items, dislikes are never shown.
+    events = load_events(db, user) if user else []
+    seen_ids = set(recent_ids) | (set(explicit_state(db, user)) if user else set())
     # Called even for anonymous users: the model's own popularity ranking beats an arbitrary fill.
-    model_result = await _call_recommender(skus_for_product_ids(db, recent_ids), limit)
+    model_result = await _call_recommender(skus_for_product_ids(db, recent_ids), limit, events)
 
     picked: list[dict] = []
     if model_result:

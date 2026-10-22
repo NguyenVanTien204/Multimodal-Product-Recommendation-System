@@ -406,11 +406,13 @@ class HMRecommender:
         cold_every: int = 0,
         exclude_history: bool = True,
         allowed: np.ndarray | None = None,
+        exclude_item_ids: Sequence[str] = (),
     ) -> RecommendResult:
-        """`history_item_ids`: article_id strings (e.g. '0108775015'), most recent last. Unknown ids are ignored."""
+        """`history_item_ids`: article_id strings (e.g. '0108775015'), most recent last. Unknown ids are ignored.
+        `exclude_item_ids`: never returned, whatever `exclude_history` says (items the shopper rejected)."""
         hist = [self.item2idx[i] for i in history_item_ids if i in self.item2idx]
-        ranked, scores = self.rank_many(
-            [hist], cold_every=cold_every, exclude=[hist] if exclude_history else None, allowed=allowed
-        )[0]
+        banned = [self.item2idx[i] for i in exclude_item_ids if i in self.item2idx]
+        exclude = [*(hist if exclude_history else []), *banned]
+        ranked, scores = self.rank_many([hist], cold_every=cold_every, exclude=[exclude] if exclude else None, allowed=allowed)[0]
         recs = [Recommendation(item_id=self.item_ids[int(i) - 1], score=float(s)) for i, s in zip(ranked[:k], scores[:k])]
         return RecommendResult(recommendations=recs, source="hm_reranker" if hist else "hm_reranker_no_history")
