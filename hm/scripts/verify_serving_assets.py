@@ -1,7 +1,7 @@
 """Check the H&M serving bundle (web migration, step G0) is complete and self-consistent.
 
-    python hm/scripts/verify_serving_assets.py            # default: data/hm
-    python hm/scripts/verify_serving_assets.py --root data/hm
+    python scripts/verify_serving_assets.py            # default: data/hm
+    python scripts/verify_serving_assets.py --root data/hm
 
 Exit code 0 only when every required check passes; warnings never fail the run.
 """
@@ -66,7 +66,7 @@ def main() -> int:
         print(f"       never-sold (global stats): {int((cat['n_all'] == 0).sum()):,} | selling in last 28d: {int((cat['n_28d'] > 0).sum()):,}")
 
         # item order must match the tower's vocabulary: product_id == tower index
-        tower_path = args.tower or next((p for p in (root.parent.parent / "hm" / "checkpoints" / "best_retrieval_refit.pt",) if p.is_file()), None)
+        tower_path = args.tower or next((p for p in (root.parent.parent.parent / "checkpoints" / "best_retrieval_refit.pt",) if p.is_file()), None)
         if tower_path is not None:
             import torch
 

@@ -1,6 +1,6 @@
 # H&M — Hướng dẫn chạy notebook (Kaggle) và tái lập kết quả
 
-> Cập nhật 05/10/2026. Thay thế `docs/HM_NOTEBOOK_GUIDE.md` (đã gỡ). Bốn notebook trong `hm/notebooks/` độc lập với pipeline Amazon và Coveo; mặc định ghi vào `/kaggle/working/`. **Các notebook được bảo trì thủ công** — `hm/scripts/build_hm_notebooks.py` (bộ sinh notebook v1) đã bị vô hiệu hoá để không ghi đè bản v2 (xem mục 8).
+> Cập nhật 05/10/2026. Thay thế `docs/HM_NOTEBOOK_GUIDE.md` (đã gỡ). Bốn notebook trong `notebooks/` độc lập với pipeline Amazon và Coveo; mặc định ghi vào `/kaggle/working/`. **Các notebook được bảo trì thủ công** — `scripts/build_hm_notebooks.py` (bộ sinh notebook v1) đã bị vô hiệu hoá để không ghi đè bản v2 (xem mục 8).
 
 ## 1. Thứ tự chạy
 
@@ -12,6 +12,22 @@
 | 03 | `03_hm_reranking_evaluation.ipynb` | Ứng viên 7 nguồn, 24 đặc trưng, LightGBM, kênh cold, đánh giá, **xuất model** | GPU nhẹ + CPU | `reranker_lgbm.txt`, `reranker_metrics.json`, `hm_export/` + `hm_export.zip` |
 
 Notebook 00 và 01 đã chạy cho `hm_v1` (dữ liệu đã được đưa lên Kaggle Dataset `hoho0111/hm-dataset-filled`). Chỉ cần **chạy lại 02 và 03** khi thay đổi mô hình; riêng `item_daily_counts.parquet` cần bổ sung một lần (mục 2).
+
+### 1b. Bộ notebook "reranker lab" (05–09, thêm 22/10/2026)
+Thử nghiệm **sau** notebook 03: bỏ đặc trưng thừa và so sánh kiến trúc reranker. Tất cả dùng chung nhóm ứng viên/24 đặc trưng của notebook 03, cùng hàm chỉ số (trích nguyên văn từ 03), cùng giao thức (fit `selection` + dừng sớm `valid`; refit `selection+valid` → test) và bootstrap ghép cặp theo khách, nên so sánh được với nhau và với E12. Sinh bằng `scripts/build_hm_rerank_lab_notebooks.py` (ghi đè 05–09; không đụng 00–04).
+
+| # | Notebook | Việc | GPU |
+|---|---|---|---|
+| 05 | `05_hm_reranker_lightgbm_pruned.ipynb` | LightGBM 24 → **17 đặc trưng** (bỏ 7 cờ nguồn, E14) + bản 15; so ghép cặp; gain; **xuất model 17 đặc trưng** (chưa thay model phục vụ) | không (CPU) |
+| 06 | `06_hm_reranker_mlp_listwise.ipynb` | MLP chấm từng ứng viên độc lập, loss listwise | có |
+| 07 | `07_hm_reranker_set_transformer.ipynb` | Set-Transformer: self-attention giữa ~1.000 ứng viên của một khách | có (4 GB đủ với 8 khách/bước) |
+| 08 | `08_hm_reranker_dcn_v2.ipynb` | Deep & Cross Network v2 (tương tác đặc trưng tường minh) | có |
+| 09 | `09_hm_reranker_comparison.ipynb` | Gộp kết quả 05–08 thành bảng markdown (dán vào E15) + biểu đồ | không |
+
+**Cách chạy cục bộ**: `data/hm/rerank_groups.pkl` (≈ 0,9 GB, git bỏ qua) là cache nhóm ứng viên; nếu chưa có, notebook tự dựng từ notebook 03 (cần `HM_DATA_DIR`, `HM_RETRIEVAL_DIR` = thư mục có `best_retrieval.pt` + `best_retrieval_refit.pt`, ≈ 5–8 phút GPU). Trên Kaggle: chạy 03 với `HM_EXPORT_GROUPS=1` rồi đưa `rerank_groups.pkl` vào Dataset. Thứ tự: 05 trước (tạo mốc LightGBM), 06–08 tuỳ ý, 09 cuối. Biến môi trường: `HM_LAB_QUICK=1` (chạy thử ≈ 1 phút/notebook, **số liệu không dùng để báo cáo**), `HM_LAB_SEEDS` (3), `HM_LAB_FEATURES` (`pruned17` | `full24` | `compact15` | danh sách cột), `HM_LAB_BATCH_GROUPS` (8; giảm nếu hết VRAM), `HM_LAB_RERUN=1` (mặc định notebook dùng lại kết quả đã lưu trong `docs/results/lab/` nếu cùng tên/số seed; đặt để huấn luyện lại). Kết quả: `docs/results/lab/<tên>.json`. Ablation ở notebook 03 mục 6b (`HM_ABLATION=1`).
+**Notebook nghiên cứu thêm (22/10/2026)**: `10_hm_mlp_study.ipynb` (bóc tách MLP listwise: loss vs mạng, 8 seed, 4 bộ đặc trưng, siêu tham số, các lát, chèn cold, permutation importance, độ trễ; tiêu chí quyết định ghi sẵn ở đầu notebook; mới chạy xong phần LightGBM loss khác trong S1, kết quả từng mục được lưu và chạy lại sẽ tiếp tục) và `12_hm_sampled_comparison.ipynb` (so sánh đầy đủ theo negative sampling 1+99: bảng A model chọn vs các model khác, bảng B bóc tách trên 50% dữ liệu, bảng C modality; xem E17; `HM_SAMPLED_SUBSET` đổi phần dữ liệu) và `11_hm_modality_analysis.ipynb` (đóng góp của ID/text/ảnh, xem E16; M1, M2, M3, M5 là kết quả cuối; mục M4 huấn luyện lại tower chưa chạy). Sinh bằng `build_hm_rerank_study_notebook.py` và `build_hm_modality_notebook.py`.
+
+**Quy tắc kết luận** (đặt trước, in sẵn ở cuối 06–08): một kiến trúc chỉ "cải thiện đáng kể" khi cận dưới CI95 của ΔNDCG@12 > 0, ΔHit@12 ≥ +0,005 trên test và cùng chiều dương trên valid; nếu không thì không bóc tách thêm.
 
 ## 2. Bước 0 (một lần): xuất thống kê item từ toàn bộ giao dịch
 Cần để các số báo cáo cuối dùng thống kê toàn cục (`01`, mục 5). Nếu bỏ qua, 02 và 03 chạy với thống kê từ mẫu 50k (kết quả khác, xem `03` E3 so với E8) và in dòng cảnh báo.
@@ -74,32 +90,32 @@ Cần để các số báo cáo cuối dùng thống kê toàn cục (`01`, mụ
 | Không luật phục vụ | `HM_TUNE_SERVING=0` (khi đó báo cáo vẫn in `tower_without_serving_rule`) |
 | Reranker 7 đặc trưng | Luôn được train song song dưới tên `reranker_v1_features` khi `HM_FEATURES=v2` |
 | Không kênh cold | 03 với `HM_COLD_K=0` |
-| Ablation modality (chưa chạy) | Chạy 02 + 03 bốn lần với `HM_MODALITY=id`, `text`, `image`, `multimodal`; mỗi lần đổi `HM_OUTPUT_DIR`, `HM_RETRIEVAL_DIR`, `HM_RERANK_DIR` |
+| Ablation modality bằng huấn luyện lại (chưa chạy; chạy bằng `scripts/run_modality_ablation.py`) | Chạy 02 + 03 bốn lần với `HM_MODALITY=id`, `text`, `image`, `multimodal`; mỗi lần đổi `HM_OUTPUT_DIR`, `HM_RETRIEVAL_DIR`, `HM_RERANK_DIR` |
 | Chạy thử nhanh | `HM_DEBUG_USERS=2000 HM_EPOCHS=1` (02), `HM_DEBUG_USERS=300` (03) — mất 1–3 phút |
 
 ## 6. Chạy cục bộ (Windows, RTX 3050 4GB)
-Môi trường: `.venv` của dự án (có `polars`, `torch+cu121`); `lightgbm` chưa cài sẵn — `pip install lightgbm`, nếu không 03 dùng MLP. Dữ liệu cục bộ ở `data/hm/` (không có `item_daily_counts.parquet` → thống kê mẫu). Chạy notebook bằng Jupyter/VS Code sau khi đặt biến môi trường `HM_DATA_DIR=data/hm`, `HM_OUTPUT_DIR=...`; hoặc nạp các cell mã như `hm/scripts/probe_serving_rule.py` (nạp phần định nghĩa của notebook 02 mà không huấn luyện). Mỗi epoch tower ≈ 99 giây; đầy đủ 8 epoch + refit ≈ 30 phút GPU — hãy báo trước khi chạy trên máy cá nhân.
+Môi trường: `.venv` của dự án (có `polars`, `torch+cu121`); `lightgbm` chưa cài sẵn — `pip install lightgbm`, nếu không 03 dùng MLP. Dữ liệu cục bộ ở `data/hm/` (không có `item_daily_counts.parquet` → thống kê mẫu). Chạy notebook bằng Jupyter/VS Code sau khi đặt biến môi trường `HM_DATA_DIR=data/hm`, `HM_OUTPUT_DIR=...`; hoặc nạp các cell mã như `scripts/probe_serving_rule.py` (nạp phần định nghĩa của notebook 02 mà không huấn luyện). Mỗi epoch tower ≈ 99 giây; đầy đủ 8 epoch + refit ≈ 30 phút GPU — hãy báo trước khi chạy trên máy cá nhân.
 
 Script thăm dò kèm theo (đều có `--help`):
-* `hm/scripts/dataset_stats.py` — thống kê dữ liệu (CPU, ~1 phút).
-* `hm/scripts/probe_cold_clip.py` — thăm dò cold thật sự bằng CLIP (CPU, ~1 phút).
-* `hm/scripts/probe_serving_rule.py --ckpt …` — quét luật phục vụ lúc suy luận (GPU nhỏ, 1–2 phút).
+* `scripts/dataset_stats.py` — thống kê dữ liệu (CPU, ~1 phút).
+* `scripts/probe_cold_clip.py` — thăm dò cold thật sự bằng CLIP (CPU, ~1 phút).
+* `scripts/probe_serving_rule.py --ckpt …` — quét luật phục vụ lúc suy luận (GPU nhỏ, 1–2 phút).
 
 ## 7. Đầu ra và nơi lưu kết quả
 
 | File | Nơi | Ghi chú |
 |---|---|---|
-| `best_retrieval.pt` (tower base), `best_retrieval_refit.pt` | `hm/checkpoints/` (không đưa vào git) | ≈ 490 MB/bản vì chứa hai buffer embedding; `hm_export/tower.pt` là bản gọn (~58 MB) |
-| `reranker_lgbm.txt`, `reranker_v1_features_lgbm.txt` | `hm/checkpoints/`, bản chính cũng ở `hm/docs/results/` | Mô hình LightGBM dạng text; **không đủ** để suy luận nếu thiếu pipeline đặc trưng (mục 4 của notebook 03) và `item_daily_counts.parquet` |
-| `retrieval_metrics.json`, `reranker_metrics.json`, `retrieval_history.json` | `hm/docs/results/` (có git) | Nguồn của mọi bảng trong `03_experiments_and_results.md` |
+| `best_retrieval.pt` (tower base), `best_retrieval_refit.pt` | `checkpoints/` (không đưa vào git) | ≈ 490 MB/bản vì chứa hai buffer embedding; `hm_export/tower.pt` là bản gọn (~58 MB) |
+| `reranker_lgbm.txt`, `reranker_v1_features_lgbm.txt` | `checkpoints/`, bản chính cũng ở `docs/results/` | Mô hình LightGBM dạng text; **không đủ** để suy luận nếu thiếu pipeline đặc trưng (mục 4 của notebook 03) và `item_daily_counts.parquet` |
+| `retrieval_metrics.json`, `reranker_metrics.json`, `retrieval_history.json` | `docs/results/` (có git) | Nguồn của mọi bảng trong `03_experiments_and_results.md` |
 | `model_meta.json` | trong `hm_export/` | Thứ tự đặc trưng, luật phục vụ, hằng số ứng viên, cutoff |
 
-`hm/checkpoints/*.pt` và `*.zip` đã được thêm vào `.gitignore`; các file kết quả nhỏ nằm ở `hm/docs/results/`.
+`checkpoints/*.pt` và `*.zip` đã được thêm vào `.gitignore`; các file kết quả nhỏ nằm ở `docs/results/`.
 
 ## 8. Quy ước bảo trì
-* Notebook `hm/notebooks/00…03` là **nguồn chính thức** (không sinh tự động). `hm/scripts/build_hm_notebooks.py` là bộ sinh của phiên bản v1 và đã bị chặn bằng cờ `--force`; không chạy nó để "đồng bộ".
-* `hm/configs/hm.yaml` chỉ là bảng tham chiếu tham số; notebook đọc **biến môi trường**, không đọc YAML.
-* Mọi thay đổi phương pháp phải kèm: cập nhật `hm/docs/02_methods.md`, một mục thực nghiệm trong `03`, và dòng trong `engineering_logs/`.
+* Notebook `notebooks/00…03` là **nguồn chính thức** (không sinh tự động). `scripts/build_hm_notebooks.py` là bộ sinh của phiên bản v1 và đã bị chặn bằng cờ `--force`; không chạy nó để "đồng bộ".
+* `configs/hm.yaml` chỉ là bảng tham chiếu tham số; notebook đọc **biến môi trường**, không đọc YAML.
+* Mọi thay đổi phương pháp phải kèm: cập nhật `docs/02_methods.md`, một mục thực nghiệm trong `03`, và dòng trong `engineering_logs/`.
 * Thống kê item chỉ được dùng ngày `< cutoff` của cửa sổ đích; không bao giờ chèn nhãn vào ứng viên.
 
 ## 9. Ghi chú về notebook embedding (01)

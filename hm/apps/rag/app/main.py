@@ -1,18 +1,18 @@
-"""RAG chat service: one `/chat` endpoint in front of `datn.agent.ChatAgent`, plus `/health`."""
+"""RAG chat service: one `/chat` endpoint in front of `chatbot.agent.ChatAgent`, plus `/health`."""
 from __future__ import annotations
 
 import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from datn.agent.orchestrator import ChatAgent
-from datn.agent.recommender_client import RecommenderClient
-from datn.agent.session import SessionStore
-from datn.rag.evidence import ReviewRetriever
-from datn.rag.llm import OpenAICompatLLM
-from datn.retrieval import schema as S
-from datn.retrieval.encoder import JinaClipEncoder
-from datn.retrieval.search import HybridSearcher
+from chatbot.agent.orchestrator import ChatAgent
+from chatbot.agent.recommender_client import RecommenderClient
+from chatbot.memory.session import SessionStore
+from chatbot.generation.evidence import ReviewRetriever
+from chatbot.generation.llm import OpenAICompatLLM
+from shared import schema as S
+from chatbot.retrieval.encoder import JinaClipEncoder
+from chatbot.retrieval.search import HybridSearcher
 from fastapi import FastAPI, HTTPException
 from qdrant_client import QdrantClient
 

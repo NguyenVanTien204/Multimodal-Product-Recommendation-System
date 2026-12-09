@@ -1,6 +1,6 @@
 # H&M — Chuyển web, RAG và recommender sang bộ H&M
 
-> Cập nhật 06/10/2026. Tài liệu này ghi lại **những gì đã làm, đo được gì và còn hạn chế gì** khi chuyển phần hệ thống (cửa hàng web, chatbot RAG, dịch vụ gợi ý) từ bộ Amazon sang bộ H&M. Quyết định D2/D3/D4 của [`05_thesis_plan.md`](05_thesis_plan.md) được chốt ở đây. Quy trình vận hành: [`hm/deploy/azure/README.md`](../deploy/azure/README.md), mục "Chạy bản H&M". Mọi con số bên dưới lấy từ `shop_catalog_manifest.json`, `hm_reviews_manifest.json` và các lần chạy trên máy chủ Azure ngày 06/10/2026.
+> Cập nhật 06/10/2026. Tài liệu này ghi lại **những gì đã làm, đo được gì và còn hạn chế gì** khi chuyển phần hệ thống (cửa hàng web, chatbot RAG, dịch vụ gợi ý) từ bộ Amazon sang bộ H&M. Quyết định D2/D3/D4 của [`05_thesis_plan.md`](05_thesis_plan.md) được chốt ở đây. Quy trình vận hành: [`deploy/azure/README.md`](../deploy/azure/README.md), mục "Chạy bản H&M". Mọi con số bên dưới lấy từ `shop_catalog_manifest.json`, `hm_reviews_manifest.json` và các lần chạy trên máy chủ Azure ngày 06/10/2026.
 
 ## 1. Kiến trúc sau khi chuyển
 
@@ -14,9 +14,9 @@ Dữ liệu Amazon cũ (database `mini_market`, collection `products`/`reviews`)
 
 ## 2. Mô hình gợi ý (D4)
 
-`hm/src/datn/recommenders/hm/pipeline.py` (`HMRecommender`) là bản port của notebook 02/03: tower đa phương thức, luật phục vụ có nhận thức thời gian, 7 nguồn ứng viên, 24 đặc trưng, LightGBM LambdaRank, kênh cold. Kiểm chứng:
-* `hm/scripts/parity_check.py`: với 40 khách test, cùng tập ứng viên, ma trận đặc trưng sai khác tối đa 0,0 và cùng top-12 so với chính code trong notebook.
-* `hm/scripts/eval_port.py` (không dùng code notebook), 2.799 khách test: HitRate@12/50/100 = **0,1275 / 0,2701 / 0,3651** (chèn cold mỗi 10 vị trí: 0,1229 / 0,2558 / 0,3508; mỗi 5: 0,1186 / 0,2437 / 0,3358), trùng `reranker_metrics.json` đến 4 chữ số, kể cả Recall@K.
+`apps/recommender/recsys/` (`HMRecommender`) là bản port của notebook 02/03: tower đa phương thức, luật phục vụ có nhận thức thời gian, 7 nguồn ứng viên, 24 đặc trưng, LightGBM LambdaRank, kênh cold. Kiểm chứng:
+* `scripts/parity_check.py`: với 40 khách test, cùng tập ứng viên, ma trận đặc trưng sai khác tối đa 0,0 và cùng top-12 so với chính code trong notebook.
+* `scripts/eval_port.py` (không dùng code notebook), 2.799 khách test: HitRate@12/50/100 = **0,1275 / 0,2701 / 0,3651** (chèn cold mỗi 10 vị trí: 0,1229 / 0,2558 / 0,3508; mỗi 5: 0,1186 / 0,2437 / 0,3358), trùng `reranker_metrics.json` đến 4 chữ số, kể cả Recall@K.
 * Hiệu năng: ≈ 80 khách/giây trên CPU khi chấm hàng loạt; một yêu cầu qua HTTP trên VM 2 vCPU ≈ 56 ms; container dùng ≈ 550 MB RAM.
 
 Cách phục vụ: **đồng hồ của cửa hàng cố định ở 16/09/2020** (cutoff của cửa sổ test), nên số liệu luận văn vẫn đúng cho cấu hình đang chạy; thống kê bán hàng không đổi khi có đơn mới trên web. Khách chưa có lịch sử nhận danh sách xếp theo "bán chạy 7 ngày" qua reranker. Dịch vụ lọc kết quả theo danh sách sản phẩm có trong shop (`shop_item_ids.txt`) và theo lịch sử đã mua. Mặc định không chèn vị trí cold (`hm_cold_every = 0`, tối ưu chỉ số tổng); đổi bằng `DATN_HM_COLD_EVERY` hoặc tham số `cold_every` của yêu cầu.
@@ -55,7 +55,7 @@ Giữ nguyên luồng cũ (intent → truy xuất lai → cá nhân hoá → b�
 
 H&M không công bố văn bản đánh giá, nên review **mượn** từ Amazon (collection `reviews`, 295.383 review) và gắn vào sản phẩm H&M gần nhất. Không sinh văn bản mới.
 
-Phương pháp (`hm/src/datn/catalog/mock_reviews.py`, `mock_reviews_job.py`):
+Phương pháp (`apps/jobs/catalog/mock_reviews.py`, `mock_reviews_job.py`):
 1. Với mỗi sản phẩm Amazon có review (151.598), tìm 20 sản phẩm H&M gần nhất theo cosine văn bản của Jina CLIP v2 (cả hai cắt 512 chiều).
 2. Nếu tiêu đề Amazon nêu nhóm khách ("Women's", "Boys'"…), chỉ giữ ứng viên H&M có nhóm khách tương thích (áp dụng cho 123.881 / 151.598 sản phẩm).
 3. Mỗi review đi đến **đúng một** sản phẩm (không lặp văn bản giữa các sản phẩm), chọn sản phẩm đang có ít review nhất trong các ứng viên đạt ngưỡng; tối đa 6 review/sản phẩm.
@@ -68,7 +68,7 @@ Kết quả: **91.256 review (30,9% số review Amazon)** cho **32.813 / 72.811 
 
 **Chất lượng ghép chưa được đo định lượng.** Mới chỉ xem tay 27 cặp ngẫu nhiên (9 cặp mỗi mức 0,62–0,65 / 0,65–0,70 / ≥ 0,70, trên bản dựng thử ngưỡng 0,62): ở 0,62–0,65 nhiều cặp lệch loại (áo choàng tắm ↔ váy), từ 0,65 trở lên phần lớn cùng loại (jogger ↔ jogger, váy ↔ váy, quần jean ↔ quần jean) nhưng vẫn có cặp lệch. Đó là lý do chọn ngưỡng 0,65 và không dùng review này làm đáp án để đánh giá truy xuất.
 
-**Điều được phép nói trong luận văn:** review là dữ liệu mô phỏng nhằm giữ nguyên luồng RAG; chúng không phản ánh ý kiến khách mua sản phẩm H&M, không dùng để kết luận chất lượng sản phẩm hay chất lượng mô hình. Metric "review → sản phẩm" của phần Amazon (`hm/docs/rag_chatbot_design.md` mục 9) **không** áp dụng cho H&M vì liên kết review–sản phẩm là nhân tạo.
+**Điều được phép nói trong luận văn:** review là dữ liệu mô phỏng nhằm giữ nguyên luồng RAG; chúng không phản ánh ý kiến khách mua sản phẩm H&M, không dùng để kết luận chất lượng sản phẩm hay chất lượng mô hình. Metric "review → sản phẩm" của phần Amazon (`docs/rag_chatbot_design.md` mục 9) **không** áp dụng cho H&M vì liên kết review–sản phẩm là nhân tạo.
 
 ## 7. Kiểm chứng đã làm
 

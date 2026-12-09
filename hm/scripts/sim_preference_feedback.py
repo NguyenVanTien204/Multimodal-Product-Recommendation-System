@@ -4,8 +4,8 @@ Each simulated shopper starts from their real purchase history, is shown 12 item
 using their held-out future purchases as ground truth (see datn/recommenders/hm/feedback_sim.py).
 Arms: none (feedback ignored) | like (liked items join the tower history) | like+dislike (+ soft penalty).
 
-    python hm/scripts/sim_preference_feedback.py --users 300                  # ~1 min on CPU after loading
-    python hm/scripts/sim_preference_feedback.py --users 2799 --out hm/reports/feedback_sim.json
+    python scripts/sim_preference_feedback.py --users 300                  # ~1 min on CPU after loading
+    python scripts/sim_preference_feedback.py --users 2799 --out reports/feedback_sim.json
 
 Needs <data>/{train,rerank_train,valid,test}.parquet and the serving bundle <data>/serving (the same one the
 recommender service loads). Memory: a few GB for the embeddings; on the 8 GB VM stop the rag container first.
@@ -23,12 +23,12 @@ import numpy as np
 import polars as pl
 import torch
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "hm" / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "apps"), str(ROOT / "apps" / "recommender")]
 
-from datn.agent.preferences import NEIGHBOUR_POOL  # noqa: E402
-from datn.recommenders.hm import HMRecommender  # noqa: E402
-from datn.recommenders.hm.feedback_sim import ARMS, SimUser, paired_bootstrap, simulate  # noqa: E402
+from shared.preferences import NEIGHBOUR_POOL  # noqa: E402
+from recsys import HMRecommender  # noqa: E402
+from recsys.feedback_sim import ARMS, SimUser, paired_bootstrap, simulate  # noqa: E402
 
 
 def load_users(bundle: Path, data: Path, n_users: int, seed: int) -> list[SimUser]:

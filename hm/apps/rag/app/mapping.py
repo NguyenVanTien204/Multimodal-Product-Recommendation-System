@@ -1,11 +1,11 @@
-"""Conversions between the HTTP schemas of this service and the objects of `datn.agent`."""
+"""Conversions between the HTTP schemas of this service and the objects of `chatbot.agent`."""
 from __future__ import annotations
 
-from datn.agent.notes import TasteNote
-from datn.agent.orchestrator import ChatRequest, ChatResponse
-from datn.agent.preferences import PreferenceEvent
-from datn.retrieval import schema as S
-from datn.retrieval.filters import SearchFilters
+from chatbot.memory.notes import TasteNote
+from chatbot.agent.orchestrator import ChatRequest, ChatResponse
+from shared.preferences import PreferenceEvent
+from shared import schema as S
+from chatbot.retrieval.filters import SearchFilters
 from PIL import Image
 
 from .schemas import ChatIn, ChatOut, ProductOut

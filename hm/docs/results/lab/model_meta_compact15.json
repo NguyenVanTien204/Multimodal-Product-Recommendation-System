@@ -1,0 +1,53 @@
+{
+  "ranker": "lightgbm_lambdarank",
+  "feature_columns": [
+    "tower_z",
+    "tower_logrank",
+    "log_pop_all",
+    "log_pop_recent",
+    "recent_share",
+    "content_anchor",
+    "content_mean",
+    "from_repeat",
+    "repeat_count",
+    "age_days",
+    "type_aff",
+    "dept_aff",
+    "colour_aff",
+    "log_price_ratio",
+    "launch_prior"
+  ],
+  "column_indices_in_FEATURES_V2": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    14,
+    15,
+    17,
+    18,
+    19,
+    21,
+    23
+  ],
+  "dropped": [
+    "from_tower",
+    "from_recent",
+    "from_new",
+    "from_content",
+    "from_popular",
+    "is_cold",
+    "seen_before",
+    "same_type_last",
+    "from_cold"
+  ],
+  "rounds": 67,
+  "seed": 20260922,
+  "test_hit12": 0.13064189591520783,
+  "test_ndcg12": 0.04740517367420797,
+  "test_hit100": 0.3577468143384542
+}

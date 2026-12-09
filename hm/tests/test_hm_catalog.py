@@ -1,4 +1,4 @@
-"""datn.catalog.hm (shop catalog builder) and datn.retrieval.hm_indexer.hm_payload."""
+"""jobs.catalog.hm (shop catalog builder) and jobs.indexing.hm_indexer.hm_payload."""
 from __future__ import annotations
 
 import datetime as dt
@@ -6,7 +6,7 @@ import datetime as dt
 import polars as pl
 import pytest
 
-from datn.catalog.hm import AUDIENCES, CATEGORIES, audience_of, build_shop_catalog, category_slug_of
+from jobs.catalog.hm import AUDIENCES, CATEGORIES, audience_of, build_shop_catalog, category_slug_of
 
 AS_OF = dt.date(2020, 9, 16)
 
@@ -91,8 +91,8 @@ def test_build_is_deterministic():
 
 def test_hm_payload():
     pytest.importorskip("qdrant_client")
-    from datn.retrieval import schema as S
-    from datn.indexing.hm_indexer import hm_payload
+    from shared import schema as S
+    from jobs.indexing.hm_indexer import hm_payload
 
     row = {
         "product_id": 7, "item_id": "0000000007", "name": "Strap top – Black", "category_id": 2, "category_slug": "ao", "price_vnd": 349000.0,
@@ -108,8 +108,8 @@ def test_hm_payload():
 
 def test_review_payload_and_stats():
     pytest.importorskip("qdrant_client")
-    from datn.retrieval import schema as S
-    from datn.indexing.hm_indexer import product_review_stats, review_payload
+    from shared import schema as S
+    from jobs.indexing.hm_indexer import product_review_stats, review_payload
 
     p = review_payload({"product_id": 3, "item_id": "0000000003", "rating": 4, "helpful_vote": None, "verified_purchase": 1,
                         "review_title": "", "review_text": "Nice fit", "source_item_id": "B00X", "match_score": 0.71234567})

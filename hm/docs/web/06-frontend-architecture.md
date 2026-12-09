@@ -6,11 +6,11 @@
 |---|---|---|
 | Frontend | Next.js App Router, React, TypeScript strict, Tailwind CSS | UI responsive, interaction state, accessibility, render card/chat/compare |
 | BFF nhẹ | Next.js Route Handlers | Same-origin proxy, chuẩn hóa lỗi UI, không thực hiện ranking hay gọi LLM trực tiếp |
-| Backend | `hm/apps/backend/app/` — FastAPI + Pydantic + SQLAlchemy | Marketplace API, auth, catalog, cart, orders, gateway và health |
+| Backend | `apps/backend/app/` — FastAPI + Pydantic + SQLAlchemy | Marketplace API, auth, catalog, cart, orders, gateway và health |
 | AI core | Recommender, retrieval, RAG, single agent | Theo ràng buộc nghiên cứu; backend mới là caller |
 | Data | Parquet/DuckDB, FAISS, artifact checkpoint | Chỉ AI core/backend đọc |
 
-Next.js không thay thế FastAPI. Nó là presentation layer; marketplace FastAPI giữ business logic/transaction. Recommender training và serving tiếp tục là service độc lập, giao tiếp qua HTTP; marketplace không import `hm/src/datn/`, DuckDB hay FAISS.
+Next.js không thay thế FastAPI. Nó là presentation layer; marketplace FastAPI giữ business logic/transaction. Recommender training và serving tiếp tục là service độc lập, giao tiếp qua HTTP; marketplace không import `chatbot`/`recsys`, DuckDB hay FAISS.
 
 ## 2. Deployment / container diagram
 
@@ -40,7 +40,7 @@ flowchart LR
 ## 3. Cấu trúc thư mục frontend đề xuất
 
 ```text
-hm/apps/web/
+apps/web/
 ├── app/
 │   ├── page.tsx                 # storefront/home
 │   ├── assistant/page.tsx       # chat shopping assistant
@@ -62,7 +62,7 @@ hm/apps/web/
 └── tsconfig.json
 ```
 
-Backend độc lập nằm tại `hm/apps/backend/`, có `hm/apps/backend/docker-compose.yml` chạy PostgreSQL và Qdrant. Không đưa mã marketplace vào `hm/src/datn/` vì thư mục đó dành cho ETL/train/evaluation.
+Backend độc lập nằm tại `apps/backend/`, có `apps/backend/docker-compose.yml` chạy PostgreSQL và Qdrant. Không đưa mã marketplace vào `apps/recommender/recsys/` hay `apps/rag/chatbot/` vì đó là code AI.
 
 Server Components dùng cho layout/nội dung tĩnh; Client Components chỉ dùng ở search/filter, compare selection và chat. Không đưa session secret hay model metadata nhạy cảm vào client bundle.
 

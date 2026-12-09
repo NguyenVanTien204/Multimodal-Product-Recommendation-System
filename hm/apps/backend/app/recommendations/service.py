@@ -46,7 +46,7 @@ def similar_product_ids(product_id: int, limit: int) -> list[tuple[int, float]]:
 
 
 async def _call_recommender(history_skus: list[str], k: int, events: list[dict] | None = None) -> list[tuple[str, float]] | None:
-    """POST to the recommender service (hm/apps/recommender). Returns None (never raises) on any failure.
+    """POST to the recommender service (apps/recommender). Returns None (never raises) on any failure.
     `events` = the shopper's taste memory: the service treats liked items like cart items and never returns disliked ones."""
     if not settings.datn_recommender_url:
         return None

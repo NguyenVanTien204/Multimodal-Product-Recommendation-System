@@ -1,0 +1,12 @@
+.git/
+data/
+docs/
+checkpoints/
+notebooks/
+reports/
+apps/web/node_modules/
+apps/web/.next/
+**/__pycache__/
+**/*.pyc
+.venv/
+venv/

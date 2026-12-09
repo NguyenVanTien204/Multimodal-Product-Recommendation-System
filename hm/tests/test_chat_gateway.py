@@ -1,4 +1,4 @@
-"""Tests of the marketplace `/chat` gateway (hm/apps/backend/app/chat) with SQLite and a fake RAG service."""
+"""Tests of the marketplace `/chat` gateway (apps/backend/app/chat) with SQLite and a fake RAG service."""
 
 from __future__ import annotations
 

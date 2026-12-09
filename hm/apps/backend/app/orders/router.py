@@ -22,7 +22,10 @@ def checkout(payload: CheckoutIn, user: User = Depends(current_user), db: Sessio
     if not items:
         raise HTTPException(status.HTTP_409_CONFLICT, "Cart is empty")
     product_ids = [item.product_id for item in items]
-    locked = {product.id: product for product in db.scalars(select(Product).where(Product.id.in_(product_ids)).with_for_update())}
+    # populate_existing: the cart query above already loaded these Product rows, and without it the ORM keeps that stale
+    # stock_quantity after the lock is granted, so two concurrent checkouts both pass the stock check and oversell.
+    locked_query = select(Product).where(Product.id.in_(product_ids)).with_for_update().execution_options(populate_existing=True)
+    locked = {product.id: product for product in db.scalars(locked_query)}
     for item in items:
         product = locked[item.product_id]
         if not product.is_active or product.stock_quantity < item.quantity:

@@ -1,6 +1,6 @@
 # H&M — Dữ liệu và giao thức đánh giá
 
-> Cập nhật 05/10/2026. Số liệu mô tả dữ liệu lấy từ `hm/scripts/dataset_stats.py` (kết quả: [`results/dataset_stats.json`](results/dataset_stats.json)); định nghĩa metric khớp mã trong `hm/notebooks/02_hm_retrieval.ipynb` và `03_hm_reranking_evaluation.ipynb`.
+> Cập nhật 05/10/2026. Số liệu mô tả dữ liệu lấy từ `scripts/dataset_stats.py` (kết quả: [`results/dataset_stats.json`](results/dataset_stats.json)); định nghĩa metric khớp mã trong `notebooks/02_hm_retrieval.ipynb` và `03_hm_reranking_evaluation.ipynb`.
 
 ## 1. Nguồn dữ liệu
 

@@ -1,6 +1,6 @@
 # H&M — Phương pháp
 
-> Cập nhật 05/10/2026. Mô tả đúng theo mã trong `hm/notebooks/02_hm_retrieval.ipynb` (tower, luật phục vụ, refit) và `03_hm_reranking_evaluation.ipynb` (ứng viên, đặc trưng, reranker, kênh cold). Siêu tham số mặc định lấy từ các notebook đó; bảng tổng hợp ở mục 9.
+> Cập nhật 05/10/2026. Mô tả đúng theo mã trong `notebooks/02_hm_retrieval.ipynb` (tower, luật phục vụ, refit) và `03_hm_reranking_evaluation.ipynb` (ứng viên, đặc trưng, reranker, kênh cold). Siêu tham số mặc định lấy từ các notebook đó; bảng tổng hợp ở mục 9.
 
 ## 1. Kiến trúc tổng thể
 
@@ -95,7 +95,7 @@ Với item chưa có giao dịch nào, mọi tín hiệu tương tác đều b�
 
 Pool = item có `first_seen ≥ c`. Điểm kênh = `0,5·z(độ giống khách) + z(prior)` (z-score trong pool, theo từng khách); lấy top-100. `launch_prior` cũng là một đặc trưng của reranker (tính cho mọi item, chuẩn hoá theo pool).
 
-Bằng chứng độc lập (thăm dò, `hm/scripts/probe_cold_clip.py`): trong pool 33.013 item, với 611 khách có đích thuộc pool, Hit@100 *trong pool*: random ≈ 0,005 · chỉ độ giống khách 0,038 · chỉ prior 0,038 · tổ hợp trên 0,092.
+Bằng chứng độc lập (thăm dò, `scripts/probe_cold_clip.py`): trong pool 33.013 item, với 611 khách có đích thuộc pool, Hit@100 *trong pool*: random ≈ 0,005 · chỉ độ giống khách 0,038 · chỉ prior 0,038 · tổ hợp trên 0,092.
 
 ## 6. Đặc trưng của reranker (24)
 Tất cả tính tại thời điểm dự đoán, dùng thống kê chỉ trước cutoff `c` của cửa sổ; `featurize()` dùng được cho *bất kỳ* item (kể cả âm tính của giao thức 1+99).
@@ -158,4 +158,4 @@ Toàn bộ đều điều chỉnh bằng biến môi trường `HM_*` (xem `04_n
 * Tower **không** phải thành phần quyết định chất lượng cuối cùng; reranker với đặc trưng thời gian đóng góp phần lớn (xem `03`, mục E12 và ablation 7 đặc trưng).
 * Thống kê item toàn cục là một giả định hệ thống (có sẵn khi triển khai) cần được nêu rõ như một thành phần của phương pháp.
 * Ba tham số luật phục vụ chọn trên valid; số valid của tower không dùng làm kết quả độc lập.
-* Cold-start *người dùng* và *ablation modality (id/text/image/multimodal)* chưa được thực hiện trên H&M (xem `05`).
+* Cold-start *người dùng* chưa được thực hiện trên H&M (xem `05`). Đóng góp của từng modality được đo bằng phân tích không huấn luyện lại (tắt từng nguồn lúc suy luận, độ lớn thành phần, embedding mã hóa gì, cold-start bằng embedding; `03` E16); **chưa huấn luyện lại tower riêng cho từng `HM_MODALITY`**.

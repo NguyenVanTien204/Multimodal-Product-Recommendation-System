@@ -4,7 +4,7 @@ The refit tower checkpoint carries two 105k x 512 embedding buffers (~430 MB) th
 .npy files anyway, so they are dropped here (same trick as hm_export/tower.pt in notebook 03). Upload the folder
 (~0.5 GB) to the server; nothing else from data/hm is needed for recommendations.
 
-    python hm/scripts/export_serving_bundle.py
+    python scripts/export_serving_bundle.py
 """
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=ROOT / "data/hm")
-    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "hm/checkpoints")
+    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "checkpoints")
     ap.add_argument("--out", type=Path, default=ROOT / "data/hm/serving")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

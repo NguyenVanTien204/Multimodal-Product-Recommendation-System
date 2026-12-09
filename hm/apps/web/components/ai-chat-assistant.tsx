@@ -217,7 +217,7 @@ function EvidenceList({ item }: { item: ChatProduct }) {
         className="text-[10px] font-semibold text-emerald-700 hover:underline flex items-center gap-1"
       >
         <MessageSquareQuote className="w-3 h-3" />
-        {open ? "Ẩn" : "Xem"} nhận xét từ khách hàng ({item.evidence.length})
+        {open ? "Ẩn" : "Xem"} {item.reviews_mock ? "đánh giá minh hoạ" : "nhận xét từ khách hàng"} ({item.evidence.length})
       </button>
       {open && (
         <ul className="mt-1 space-y-1">
@@ -225,6 +225,7 @@ function EvidenceList({ item }: { item: ChatProduct }) {
             <li key={e.review_id} className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5">
               <span className="font-semibold text-amber-600">{e.rating.toFixed(0)}★</span>{" "}
               {e.tag && <span className="text-emerald-700 font-bold">[{e.tag}] </span>}
+              {(e.is_mock || item.reviews_mock) && <span className="text-slate-400 italic">(minh hoạ) </span>}
               {e.title ? <span className="font-semibold">{e.title} — </span> : null}“{e.text}”
               {e.helpful_vote > 0 && <span className="text-slate-400"> · {e.helpful_vote} hữu ích</span>}
             </li>
@@ -599,7 +600,7 @@ export function AiChatAssistant({ onSelectProduct, isFloating = false }: AiChatA
                                 {item.avg_rating != null && item.review_count > 0 && (
                                   <span className="text-[10px] text-amber-600 flex items-center gap-0.5 font-semibold">
                                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                    {item.avg_rating.toFixed(1)} ({item.review_count})
+                                    {item.avg_rating.toFixed(1)} ({item.review_count}){item.reviews_mock ? " · minh hoạ" : ""}
                                   </span>
                                 )}
                               </div>

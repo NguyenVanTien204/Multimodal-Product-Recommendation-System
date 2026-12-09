@@ -1,6 +1,6 @@
-"""Latency / throughput benchmark for the running RAG service (hm/apps/rag).
+"""Latency / throughput benchmark for the running RAG service (apps/rag).
 
-    python hm/scripts/benchmark_rag.py --url http://127.0.0.1:8200 --label gpu --reps 10
+    python scripts/benchmark_rag.py --url http://127.0.0.1:8200 --label gpu --reps 10
 
 Runs sequential scenarios (each rep uses a fresh session unless it is a follow-up
 turn), reports end-to-end p50/p95 plus the per-stage `meta.timings_ms` the service
@@ -21,7 +21,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 TEXT_QUERIES = [
     "giày chạy bộ nam màu đen", "áo sơ mi trắng công sở", "túi xách nữ da thật", "đồng hồ nam dây da", "váy đầm dự tiệc",

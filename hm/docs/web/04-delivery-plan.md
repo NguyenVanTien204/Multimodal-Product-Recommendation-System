@@ -4,7 +4,7 @@
 
 | Mốc | Hạng mục | Điều kiện hoàn thành |
 |---|---|---|
-| W0 | Phân tích nghiệp vụ, UML, API contract | Bốn tài liệu trong `hm/docs/web/` hoàn chỉnh |
+| W0 | Phân tích nghiệp vụ, UML, API contract | Bốn tài liệu trong `docs/web/` hoàn chỉnh |
 | W1 | Next.js + Tailwind storefront chạy demo mode | Có home, filter, product card, compare, chat layout; responsive |
 | W2 | FastAPI contract | Endpoint có schema/Pydantic, health và fallback |
 | W3 | Kết nối recommender artifact | `/recommend`, `/search`, `/refine` dùng model/index version rõ ràng |

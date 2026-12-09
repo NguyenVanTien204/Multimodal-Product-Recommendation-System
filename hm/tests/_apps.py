@@ -1,6 +1,6 @@
 """Load `apps/<name>/app` under a unique package name.
 
-`hm/apps/backend/app` and `hm/apps/rag/app` are both packages called `app`, so they cannot
+`apps/backend/app` and `apps/rag/app` are both packages called `app`, so they cannot
 be imported side by side normally. Their internal imports are relative, so loading
 each under its own name is enough.
 """

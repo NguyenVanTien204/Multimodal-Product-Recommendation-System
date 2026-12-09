@@ -1,10 +1,10 @@
-"""Parity check: hm/src/datn/recommenders/hm (port) vs the reference code in hm/notebooks/03 (cells 2-10).
+"""Parity check: apps/recommender/recsys (port) vs the reference code in notebooks/03 (cells 2-10).
 
 Runs both on the same test users (history = train + selection + valid, shop clock = test cutoff, tower = refit,
 ranker = refit LightGBM) on CPU and compares candidate unions, the 24-column feature matrix and the final top-K.
 
-    python hm/scripts/parity_check.py --users 40
-    python hm/scripts/parity_check.py --users 40 --tower "hm/checkpoints/best_retrieval_refit.pt"
+    python scripts/parity_check.py --users 40
+    python scripts/parity_check.py --users 40 --tower "checkpoints/best_retrieval_refit.pt"
 
 Needs ~4 GB RAM (the notebook builds nn.Module buffers); uses CPU only.
 """
@@ -18,10 +18,10 @@ from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""  # both implementations on CPU: identical kernels, no GPU contention
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "hm" / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "apps"), str(ROOT / "apps" / "recommender")]
 
-NOTEBOOK = ROOT / "hm/notebooks/03_hm_reranking_evaluation.ipynb"
+NOTEBOOK = ROOT / "notebooks/03_hm_reranking_evaluation.ipynb"
 CELLS = (2, 3, 4, 6, 8, 10)
 
 
@@ -29,7 +29,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=40)
     ap.add_argument("--data", type=Path, default=ROOT / "data/hm")
-    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "hm/checkpoints")
+    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "checkpoints")
     ap.add_argument("--tower", type=Path, default=None, help="refit tower (default: <ckpt-dir>/best_retrieval_refit.pt)")
     ap.add_argument("--ranker", type=Path, default=None, help="LightGBM model (default: <ckpt-dir>/reranker_lgbm.txt)")
     ap.add_argument("--atol", type=float, default=1e-4)
@@ -53,7 +53,7 @@ def main() -> int:
     import lightgbm as lgb
     import numpy as np
 
-    from datn.recommenders.hm import HMRecommender
+    from recsys import HMRecommender
 
     test_ctx = {u: ns["train"].get(u, []) + ns["selection"].get(u, []) + ns["valid"].get(u, []) for u in ns["test"]}
     users = sorted(test_ctx)[: args.users]

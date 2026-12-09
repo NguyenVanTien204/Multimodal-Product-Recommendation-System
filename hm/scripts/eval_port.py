@@ -1,7 +1,7 @@
-"""Full-ranking test metrics of the ported pipeline vs hm/checkpoints/reranker_metrics.json (no notebook code involved).
+"""Full-ranking test metrics of the ported pipeline vs checkpoints/reranker_metrics.json (no notebook code involved).
 
-    python hm/scripts/eval_port.py --users 100        # timing / smoke
-    python hm/scripts/eval_port.py                    # all 2,799 test users (CPU, a few minutes)
+    python scripts/eval_port.py --users 100        # timing / smoke
+    python scripts/eval_port.py                    # all 2,799 test users (CPU, a few minutes)
 """
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "hm" / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "apps"), str(ROOT / "apps" / "recommender")]
 
-from datn.recommenders.hm import HMRecommender  # noqa: E402
+from recsys import HMRecommender  # noqa: E402
 
 KS = (12, 50, 100)
 
@@ -39,7 +39,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--users", type=int, default=0, help="0 = all test users")
     ap.add_argument("--data", type=Path, default=ROOT / "data/hm")
-    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "hm/checkpoints")
+    ap.add_argument("--ckpt-dir", type=Path, default=ROOT / "checkpoints")
     ap.add_argument("--tower", type=Path, default=None, help="default: <ckpt-dir>/best_retrieval_refit.pt (data/hm/serving/tower.pt is the slim copy)")
     args = ap.parse_args()
 

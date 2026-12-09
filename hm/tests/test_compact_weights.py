@@ -4,7 +4,7 @@ torch = pytest.importorskip("torch")
 import torch.nn as nn
 import torch.nn.utils.parametrize as parametrize
 
-from datn.retrieval.compact import Bf16Embedding, Bf16Linear, compact_weights
+from chatbot.retrieval.compact import Bf16Embedding, Bf16Linear, compact_weights
 
 
 class _Identity(nn.Module):

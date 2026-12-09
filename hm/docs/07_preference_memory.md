@@ -19,7 +19,7 @@ Người dùng: "không thích sản phẩm 2" / nút 👍👎 / xem, click
 
 RAG giữ nguyên tính không trạng thái giữa các phiên; backend là kho bền duy nhất. `event_id` do RAG sinh nên một sự kiện vừa nằm trong session vừa được backend gửi lại chỉ tính một lần.
 
-## Cách hồ sơ được tính (`hm/src/datn/agent/preferences.py`)
+## Cách hồ sơ được tính (`apps/shared/preferences.py`)
 
 | Loại | Trọng số | Ghi chú |
 |---|---|---|
@@ -48,13 +48,13 @@ API cho giao diện: `POST /chat` với `action={"type":"feedback","kind":"like|
 
 Sự kiện ngầm: mở chi tiết sản phẩm (modal hoặc trang `/products/{id}`) ghi `view` (trọng số 0.1, cần nhiều lần mới thành positive). Backend gộp `view`/`click` lặp lại của cùng sản phẩm trong 30 phút thành một sự kiện, và nạp sự kiện ngầm với hạn mức riêng (100) để lượt xem không đẩy like/dislike ra khỏi cửa sổ 300 sự kiện gửi cho RAG.
 
-## Thí nghiệm mô phỏng offline (`hm/scripts/sim_preference_feedback.py`)
+## Thí nghiệm mô phỏng offline (`scripts/sim_preference_feedback.py`)
 
 Người dùng mô phỏng bắt đầu từ lịch sử mua thật; mỗi vòng được xem 12 sản phẩm. Sản phẩm nằm trong các lần mua tương lai (tập test) được *thích* với xác suất `p_like`; sản phẩm khác bị *không thích* với xác suất `p_dislike`. Ba nhánh dùng chung mọi thứ, chỉ khác cách dùng phản hồi: **none** / **like** (thêm vào lịch sử tower) / **like+dislike** (thêm phạt láng giềng). Mọi nhánh đều ẩn sản phẩm đã hiện, nên chênh lệch chỉ đến từ việc dùng phản hồi. Phản ứng giả lập tính theo (seed, user, item) nên các nhánh được ghép cặp; báo cáo chênh lệch recall tích luỹ theo vòng kèm CI bootstrap ghép cặp.
 
 ## Kết quả mô phỏng (06/10/2026, VM Azure, 2.799 người dùng test, 5 vòng × 12 sản phẩm, p_like 0.8, p_dislike 0.3, seed 0)
 
-Recall tích luỹ của các lần mua tương lai được hiển thị (`hm/reports/feedback_sim_full.json`):
+Recall tích luỹ của các lần mua tương lai được hiển thị (`reports/feedback_sim_full.json`):
 
 | Nhánh | vòng 1 | vòng 3 | vòng 5 |
 |---|---|---|---|

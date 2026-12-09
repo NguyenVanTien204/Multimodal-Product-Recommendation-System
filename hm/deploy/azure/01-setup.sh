@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the resource group + one VM with a daily auto-shutdown. Prints the cost before asking to proceed.
-# Usage: hm/deploy/azure/01-setup.sh [--yes]
+# Usage: deploy/azure/01-setup.sh [--yes]
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows would otherwise rewrite /subscriptions/... style arguments
 

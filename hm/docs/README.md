@@ -12,8 +12,9 @@ Trên bộ H&M (mẫu 50.000 khách, catalog 105.542 sản phẩm, dự đoán g
 |---|---|
 | [`01_dataset_and_protocol.md`](01_dataset_and_protocol.md) | Dữ liệu `hm_v1`, lấy mẫu, cửa sổ thời gian, chẩn đoán dữ liệu, thống kê item không rò rỉ, định nghĩa metric, giao thức sampled 1+99, so sánh với Amazon |
 | [`02_methods.md`](02_methods.md) | User Tower, ID-dropout, cold-fix, luật phục vụ, refit, sinh ứng viên, kênh cold CLIP, 24 đặc trưng, LightGBM, chèn vị trí, siêu tham số |
-| [`03_experiments_and_results.md`](03_experiments_and_results.md) | Toàn bộ thực nghiệm E0–E13 có thứ tự (v1 vs v2, các thăm dò, 3 lần chạy Kaggle, kết quả cuối, hạn chế, bài học) |
+| [`03_experiments_and_results.md`](03_experiments_and_results.md) | Toàn bộ thực nghiệm E0–E17 có thứ tự (v1 vs v2, các thăm dò, 3 lần chạy Kaggle, kết quả cuối, hạn chế, bài học) |
 | [`04_notebook_guide.md`](04_notebook_guide.md) | Cách chạy 4 notebook trên Kaggle, biến môi trường, công thức tái lập từng cấu hình, quy ước bảo trì |
+| [`09_tong_hop_de_viet_bao_cao.md`](09_tong_hop_de_viet_bao_cao.md) | Tổng hợp kết quả E12, E14–E17 theo mạch báo cáo: số liệu dùng được, câu có thể viết, câu nên tránh, hạn chế (làm tài liệu nguồn khi viết báo cáo) |
 | [`05_thesis_plan.md`](05_thesis_plan.md) | Luận điểm được/không được khẳng định, thí nghiệm còn thiếu, bảng/hình đề xuất, quyết định cần chốt, ánh xạ sang các chương luận văn, Q&A phản biện |
 | [`06_web_migration.md`](06_web_migration.md) | Chuyển web, RAG và recommender sang H&M: catalog cửa hàng (72.811 sản phẩm, giá/nhóm khách là quy ước), mô hình phục vụ khớp notebook, review minh hoạ mượn từ Amazon (phương pháp, số liệu, hạn chế), kiểm chứng và giới hạn |
 | [`results/`](results/) | Kết quả gốc: `retrieval_metrics.json`, `reranker_metrics.json`, `retrieval_history.json`, `dataset_stats.json`, `reranker_lgbm.txt` |
@@ -24,12 +25,12 @@ Nhật ký diễn tiến theo ngày: [`../logs/2026-10-05_hm_coldstart_sampled_e
 
 | Loại | Vị trí | Trạng thái |
 |---|---|---|
-| Notebook | `hm/notebooks/00_hm_data_preparation.ipynb` … `03_hm_reranking_evaluation.ipynb` | v2, bảo trì thủ công (nguồn chính thức) |
-| Tham số tham chiếu | `hm/configs/hm.yaml` | Chỉ để tra cứu (notebook đọc biến môi trường `HM_*`) |
-| Script thăm dò / thống kê | `hm/scripts/dataset_stats.py`, `probe_cold_clip.py`, `probe_serving_rule.py` | Tái lập các số E0, E5, E7, E9 |
-| Checkpoint | `hm/checkpoints/` (tower base + refit ~490 MB/bản, LightGBM, JSON) | Không đưa vào git (`.gitignore`); JSON nhỏ nằm ở `results/` |
+| Notebook | `notebooks/00_hm_data_preparation.ipynb` … `03_hm_reranking_evaluation.ipynb` | v2, bảo trì thủ công (nguồn chính thức) |
+| Tham số tham chiếu | `configs/hm.yaml` | Chỉ để tra cứu (notebook đọc biến môi trường `HM_*`) |
+| Script thăm dò / thống kê | `scripts/dataset_stats.py`, `probe_cold_clip.py`, `probe_serving_rule.py` | Tái lập các số E0, E5, E7, E9 |
+| Checkpoint | `checkpoints/` (tower base + refit ~490 MB/bản, LightGBM, JSON) | Không đưa vào git (`.gitignore`); JSON nhỏ nằm ở `results/` |
 | Dữ liệu mẫu cục bộ | `data/hm/` (Parquet, embedding, ảnh) | Không theo dõi trong git |
-| Bộ sinh notebook cũ | `hm/scripts/build_hm_notebooks.py` | **Đã vô hiệu hoá** (chạy sẽ ghi đè v2 bằng v1) |
+| Bộ sinh notebook cũ | `scripts/build_hm_notebooks.py` | **Đã vô hiệu hoá** (chạy sẽ ghi đè v2 bằng v1) |
 | Nhật ký kỹ thuật | `engineering_logs/{CHANGELOG,DECISION_LOG,EVALUATION_LOG,TASK_LEDGER}.md` | Cập nhật 05/10/2026 |
 
 ## Chạy lại nhanh

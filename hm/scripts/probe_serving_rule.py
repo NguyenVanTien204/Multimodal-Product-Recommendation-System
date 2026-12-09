@@ -1,11 +1,11 @@
 """Thăm dò "luật phục vụ" của tower H&M ở lúc SUY LUẬN (không train lại).
 
 Điểm = điểm tower + pop_weight·log(1 + số lần bán 7 ngày trước cutoff) + cold_bonus·[item cold]; loại item không bán trong `active_days` ngày.
-Nạp phần định nghĩa (mô hình, hàm đánh giá, thống kê bán hàng) từ hm/notebooks/02_hm_retrieval.ipynb, KHÔNG chạy huấn luyện.
+Nạp phần định nghĩa (mô hình, hàm đánh giá, thống kê bán hàng) từ notebooks/02_hm_retrieval.ipynb, KHÔNG chạy huấn luyện.
 Thống kê bán hàng dùng item_daily_counts.parquet nếu có trong --data (hoặc HM_GLOBAL_STATS), nếu không dùng mẫu 50k khách.
 
-Chạy:  python hm/scripts/probe_serving_rule.py --ckpt hm/checkpoints/best_retrieval.pt [--data data/hm] [--windows valid test]
-Cần GPU nhỏ (RTX 3050 4GB đủ), ~1–2 phút. Kết quả đã dẫn trong hm/docs/03 (mục E6, E8).
+Chạy:  python scripts/probe_serving_rule.py --ckpt checkpoints/best_retrieval.pt [--data data/hm] [--windows valid test]
+Cần GPU nhỏ (RTX 3050 4GB đủ), ~1–2 phút. Kết quả đã dẫn trong docs/03 (mục E6, E8).
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import json
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--ckpt", required=True, help="best_retrieval.pt hoặc best_retrieval_refit.pt")
 parser.add_argument("--data", default="data/hm")
@@ -25,7 +25,7 @@ args = parser.parse_args()
 os.environ.setdefault("HM_DATA_DIR", str(Path(args.data).resolve()))
 os.environ.setdefault("HM_OUTPUT_DIR", str(ROOT / "data" / "artifacts" / "hm" / "probe_out"))
 
-nb = json.loads((ROOT / "hm/notebooks/02_hm_retrieval.ipynb").read_text(encoding="utf8"))
+nb = json.loads((ROOT / "notebooks/02_hm_retrieval.ipynb").read_text(encoding="utf8"))
 code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
 exec(compile(code[: code.index('epochs = int(os.getenv("HM_EPOCHS"')], "nb02_prefix", "exec"), globals())   # noqa: S102
 

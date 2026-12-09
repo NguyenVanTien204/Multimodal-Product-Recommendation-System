@@ -1,6 +1,6 @@
 # Backend mini marketplace
 
-Backend đặt riêng tại `hm/apps/backend/`, tách khỏi `hm/src/datn/` để không ảnh hưởng ETL,
+Backend đặt riêng tại `apps/backend/`, tách khỏi code AI để không ảnh hưởng ETL,
 huấn luyện hoặc checkpoint model. Công nghệ: FastAPI, SQLAlchemy, PostgreSQL,
 Qdrant và Docker Compose.
 
@@ -10,7 +10,7 @@ flowchart LR
   Market --> PG[(PostgreSQL)]
   Market --> Q[(Qdrant)]
   Market -->|HTTP gateway, SKU<->product_id| Rec[Recommender FastAPI :8100]
-  Rec --> Train[hm/src/datn/recommenders — User Tower + reranker checkpoints]
+  Rec --> Train[apps/recommender/recsys — User Tower + reranker checkpoints]
 ```
 
 ## Bounded contexts
@@ -22,12 +22,12 @@ flowchart LR
 | Cart | `carts`, `cart_items` | add/remove/view |
 | Order | `orders`, `order_items` | checkout, history |
 | Similarity | Qdrant `product_embeddings` | vector upsert, similar products |
-| Recommendation | Không lưu artifact tại marketplace | gateway sang `hm/apps/recommender/` (retrieval+reranking), fallback Qdrant rồi catalog popularity |
+| Recommendation | Không lưu artifact tại marketplace | gateway sang `apps/recommender/` (retrieval+reranking), fallback Qdrant rồi catalog popularity |
 
-`hm/apps/recommender/` (không thuộc marketplace) là service FastAPI riêng nạp
+`apps/recommender/` (không thuộc marketplace) là service FastAPI riêng nạp
 checkpoint User Tower (`data/artifacts/user_tower_balanced_v1/`) và reranker
 (`data/artifacts/reranker_v2/`) trực tiếp từ đĩa — đây là service duy nhất
-được phép import `hm/src/datn`. Nó nhận diện sản phẩm qua SKU (ASIN), không biết
+được phép import `recsys`. Nó nhận diện sản phẩm qua SKU (ASIN), không biết
 gì về `Product.id` của Postgres; marketplace dịch hai chiều `Product.id <->
 Product.sku` quanh mỗi lần gọi. Khi service này không phản hồi (hoặc lịch sử
 người dùng toàn item ngoài tập huấn luyện), marketplace rơi về Qdrant (vector

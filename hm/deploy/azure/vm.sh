@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Day-to-day control of the DATN VM.  Usage: hm/deploy/azure/vm.sh start|stop|status|ssh|tunnel
+# Day-to-day control of the DATN VM.  Usage: deploy/azure/vm.sh start|stop|status|ssh|tunnel
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 command -v az >/dev/null || export PATH="$PATH:/c/Program Files/Microsoft SDKs/Azure/CLI2/wbin"

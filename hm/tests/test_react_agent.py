@@ -7,9 +7,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from datn.agent.notes import TasteNote
-from datn.agent.orchestrator import ChatAgent, ChatRequest
-from datn.rag.llm import LLMUnavailable
+from chatbot.memory.notes import TasteNote
+from chatbot.agent.orchestrator import ChatAgent, ChatRequest
+from chatbot.generation.llm import LLMUnavailable
 
 from .test_preferences import FakeRecommender, FakeReviews, FakeSearcher
 

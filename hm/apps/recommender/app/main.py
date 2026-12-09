@@ -2,8 +2,8 @@
 from contextlib import asynccontextmanager
 
 import numpy as np
-from datn.agent.preferences import PreferenceEvent, PreferenceProfile, merge_history
-from datn.recommenders.hm import HMRecommender
+from shared.preferences import PreferenceEvent, PreferenceProfile, merge_history
+from recsys import HMRecommender
 from fastapi import FastAPI, HTTPException
 
 from .config import settings

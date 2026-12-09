@@ -2,6 +2,7 @@
 project-template/
 skills/
 /data/
+/hm/data/
 yt/
 
 
@@ -239,3 +240,6 @@ hm/checkpoints/*.zip
 # Next.js build artifacts
 hm/apps/web/tsconfig.tsbuildinfo
 hm/apps/web/.next/
+
+# File khoá tạm của Microsoft Office
+~$*

@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from datn.agent.intent import fold, parse_intent
-from datn.agent.intent.entities import find_product_terms, parse_colour, parse_ordinals, parse_rating, strip_spans
+from chatbot.intent import fold, parse_intent
+from chatbot.intent.entities import find_product_terms, parse_colour, parse_ordinals, parse_rating, strip_spans
 
 
 @pytest.mark.parametrize(

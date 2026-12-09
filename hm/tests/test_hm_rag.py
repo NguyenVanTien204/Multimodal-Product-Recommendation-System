@@ -4,13 +4,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from datn.agent.intent import parse_audiences, parse_intent
-from datn.agent.filters import colour_groups
-from datn.rag.answer import template_compare, template_explain, template_search
-from datn.rag.context import EvidenceContext
-from datn.rag.evidence import Review
-from datn.retrieval import schema as S
-from datn.retrieval.filters import SearchFilters
+from chatbot.intent import parse_audiences, parse_intent
+from chatbot.agent.filters import colour_groups
+from chatbot.generation.answer import template_compare, template_explain, template_search
+from chatbot.generation.context import EvidenceContext
+from chatbot.generation.evidence import Review
+from shared import schema as S
+from chatbot.retrieval.filters import SearchFilters
 
 COLOURS = ["Black", "White", "Off White", "Dark Blue", "Light Blue", "Blue", "Red", "Dark Red", "Light Pink", "Grey", "Dark Grey", "Yellowish Brown"]
 
@@ -21,7 +21,7 @@ COLOURS = ["Black", "White", "Off White", "Dark Blue", "Light Blue", "Blue", "Re
      ("áo sơ sinh", ("baby",)), ("áo khoác nam và nữ", ("men", "women")), ("women's dress", ("women",)), ("áo thun", ())],
 )
 def test_parse_audiences(message, expected):
-    from datn.agent.intent import fold
+    from chatbot.intent import fold
 
     assert parse_audiences(fold(message)) == expected
 
@@ -80,7 +80,7 @@ def test_mock_reviews_are_labelled_everywhere():
 
 
 def test_encoder_cuts_to_catalog_size(monkeypatch):
-    from datn.retrieval.encoder import JinaClipEncoder
+    from chatbot.retrieval.encoder import JinaClipEncoder
 
     x = np.random.default_rng(0).normal(size=(3, 1024)).astype("float32")
     x /= np.linalg.norm(x, axis=1, keepdims=True)
@@ -104,14 +104,14 @@ def test_compare_names_type_and_colour():
 
 
 def test_citation_format_is_policed():
-    from datn.rag.context import extract_citations, malformed_citations
+    from chatbot.generation.context import extract_citations, malformed_citations
 
     assert extract_citations("Giá tốt [P1]. Review [R1.2] và [R4.1, R4.2], [P2, P3]") == {"P1", "R1.2", "R4.1", "R4.2", "P2", "P3"}
     assert malformed_citations("ok [P1] [R2.1, R2.2]") == []
     bad = malformed_citations("Valentin skirt [P5 - *chờ chút, P3 mới đúng*] và [R9.9 ???]")
     assert len(bad) == 2 and bad[0].startswith("[P5")
     ctx = _ctx(False)
-    from datn.rag.context import check_grounding
+    from chatbot.generation.context import check_grounding
 
     assert any("định dạng trích dẫn" in i for i in check_grounding("Áo đẹp [P1 - xin lỗi, P2]", ctx))
     assert check_grounding("Áo đẹp, giá 125.000₫ [P1]", ctx) == []
@@ -123,6 +123,6 @@ def test_vietnamese_vay_means_dress_or_skirt():
 
 
 def test_note_tags_are_not_shown_to_shoppers():
-    from datn.rag.answer import strip_note_tags
+    from chatbot.generation.answer import strip_note_tags
 
     assert strip_note_tags("Nằm trong ngân sách [NOTE], [P1]. Đúng màu [NOTE]. Dành cho trẻ em [NOTE] ok") == "Nằm trong ngân sách, [P1]. Đúng màu. Dành cho trẻ em ok"

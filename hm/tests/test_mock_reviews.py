@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from datn.catalog.mock_reviews import (
+from jobs.catalog.mock_reviews import (
     assign_reviews,
     colour_conflict,
     document_frequency,
@@ -108,13 +108,13 @@ def test_assign_is_deterministic_and_balances_load():
      ("Men Women Water Sports Shoes", {"men", "women", "divided"})],
 )
 def test_allowed_audiences(title, expected):
-    from datn.catalog.mock_reviews import allowed_audiences
+    from jobs.catalog.mock_reviews import allowed_audiences
 
     assert allowed_audiences(title) == expected
 
 
 def test_clean_review_text_and_short_reviews_are_dropped():
-    from datn.catalog.mock_reviews import clean_review_text
+    from jobs.catalog.mock_reviews import clean_review_text
 
     raw = "[[VIDEOID:e1e6520e7428]] This dress is 5&#39;8&quot; friendly<br />  and soft "
     assert clean_review_text(raw) == "This dress is 5'8\" friendly and soft"

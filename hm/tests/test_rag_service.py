@@ -1,4 +1,4 @@
-"""HTTP-level tests of hm/apps/rag with a stub agent (no torch, Qdrant, recommender or LLM needed)."""
+"""HTTP-level tests of apps/rag with a stub agent (no torch, Qdrant, recommender or LLM needed)."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ pytest.importorskip("PIL")
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from datn.agent.types import ChatResponse, ProductResult  # noqa: E402
-from datn.rag.llm import OpenAICompatLLM  # noqa: E402
-from datn.retrieval import schema as S  # noqa: E402
+from chatbot.agent.types import ChatResponse, ProductResult  # noqa: E402
+from chatbot.generation.llm import OpenAICompatLLM  # noqa: E402
+from shared import schema as S  # noqa: E402
 from tests._apps import load_app_package  # noqa: E402
 
 load_app_package("rag_app", "rag")

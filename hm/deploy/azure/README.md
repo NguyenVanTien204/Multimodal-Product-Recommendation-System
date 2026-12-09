@@ -35,16 +35,23 @@ Khuyến nghị: dev hằng ngày ở máy local (miễn phí), chỉ bật VM k
 - Dữ liệu đã chuyển: volume Postgres + Qdrant (`backend_postgres_data`, `backend_qdrant_data`), embedding, artifact, dataset.
 
 ## Dùng hằng ngày (chạy từ thư mục DATN trong Git Bash)
-    bash hm/deploy/azure/vm.sh start     # bật VM (~1 phút), container tự chạy lại (restart: unless-stopped)
-    bash hm/deploy/azure/vm.sh tunnel    # giữ cửa sổ này mở; sau đó mở http://localhost:3000 (web), :8000/docs (backend)
-    bash hm/deploy/azure/vm.sh ps        # trạng thái container + RAM
-    bash hm/deploy/azure/vm.sh logs rag  # log theo dõi trực tiếp (backend|rag|recommender|web|qdrant|postgres; bỏ trống = tất cả)
-    bash hm/deploy/azure/vm.sh stop      # TẮT (deallocate) - dừng tính tiền compute
+    bash deploy/azure/vm.sh start     # bật VM (~1 phút), container tự chạy lại (restart: unless-stopped)
+    bash deploy/azure/vm.sh tunnel    # giữ cửa sổ này mở; sau đó mở http://localhost:3000 (web), :8000/docs (backend)
+    bash deploy/azure/vm.sh ps        # trạng thái container + RAM
+    bash deploy/azure/vm.sh logs rag  # log theo dõi trực tiếp (backend|rag|recommender|web|qdrant|postgres; bỏ trống = tất cả)
+    bash deploy/azure/vm.sh stop      # TẮT (deallocate) - dừng tính tiền compute
 Lưu ý Windows: dùng `127.0.0.1` thay `localhost` nếu trình duyệt/curl bị treo. Auto-shutdown hằng ngày mặc định 15:00 UTC (22:00 VN).
 
 ## Cập nhật code lên VM
-    tar --exclude=.git --exclude=.venv --exclude=node_modules --exclude=.next --exclude=__pycache__ --exclude=./data --exclude=.env --exclude=hm/deploy/azure/config.env -cf - . | ssh datn@<ip> 'tar -xf - -C ~/datn'
-    bash hm/deploy/azure/vm.sh ssh   # rồi: cd ~/datn && docker compose -f docker-compose.yml -f hm/deploy/azure/docker-compose.azure.yml --profile ai up -d --build <service>
+Chạy trong thư mục `hm/` (gốc của dự án; `docker-compose.yml`, `.env`, `apps/`, `data/` nằm ở đây). Trên VM `~/datn` chính là nội dung của `hm/`.
+
+    cd hm
+    tar --exclude=.git --exclude=.venv --exclude=node_modules --exclude=.next --exclude=__pycache__ --exclude=./data --exclude=.env --exclude=deploy/azure/config.env -cf - . | ssh datn@<ip> 'tar -xf - -C ~/datn'
+    bash deploy/azure/vm.sh ssh   # rồi: cd ~/datn && docker compose -f docker-compose.yml -f deploy/azure/docker-compose.azure.yml --profile ai up -d --build <service>
+
+**Sau khi chuyển `src/datn/` vào `apps/` (09/12/2026):** trên VM xoá `~/datn/src` cũ, build lại image `datn-tools` và `docker compose ... up -d --build`. Chưa chạy thử trên VM.
+
+**Lần cập nhật đầu tiên sau khi gom code vào `hm/` (17/11/2026)** — layout trên VM cũ là `~/datn/hm/{src,apps,deploy}` + `~/datn/docker-compose.yml`; layout mới là `~/datn/{src,apps,deploy,docker-compose.yml,pyproject.toml}`. `data/` và `.env` giữ nguyên (`data/hm/...` không đổi tên), không phải chép lại dữ liệu. Sau khi `tar` xong: `rm -rf ~/datn/hm` (bản cũ) rồi `docker compose ... up -d --build`. Nếu `~/datn/hm` không còn thì bỏ qua bước xoá. Chưa chạy thử trên VM (VM đang tắt); thay đổi duy nhất so với cũ là build context của `recommender`/`rag` là `~/datn` với `COPY src`, `COPY apps/...`.
 
 ## Chạy bản H&M (06/10/2026)
 Catalog H&M được chọn bằng các biến trong `~/datn/.env` trên VM:
@@ -54,13 +61,13 @@ Catalog H&M được chọn bằng các biến trong `~/datn/.env` trên VM:
     HM_IMAGE_DIR=/hm_images                        # ảnh ở ~/datn/data/hm/images/<3 số>/<article_id>.jpg
     DATN_RECOMMENDER_URL=http://recommender:8100
 
-Dựng dữ liệu (một lần; cần `data/hm/serving/` từ `hm/scripts/export_serving_bundle.py` và ảnh đã giải nén). Các lệnh chạy trong image nhỏ `datn-tools` (`docker build -f hm/deploy/azure/Dockerfile.tools -t datn-tools .`), mount `src` và `data`:
+Dựng dữ liệu (một lần; cần `data/hm/serving/` từ `scripts/export_serving_bundle.py` và ảnh đã giải nén). Các lệnh chạy trong image nhỏ `datn-tools` (`docker build -f deploy/azure/Dockerfile.tools -t datn-tools .`), mount `apps` và `data`:
 
-    T="docker run --rm --network datn_default -v $PWD/hm/src:/app/src:ro -v $PWD/data:/data"
-    $T datn-tools python -m datn.catalog.cli --serving /data/hm/serving build-hm --images /data/hm/images
-    # backend phải chạy một lần trên DB mới để tạo bảng; tạo admin/demo: docker cp hm/apps/backend/scripts/create_users.py datn-backend:/tmp/ && docker exec -e PYTHONPATH=/app datn-backend python /tmp/create_users.py
-    $T -e DATN_PG_DSN=postgresql://mini_market:<mk>@postgres:5432/mini_market_hm -e QDRANT_URL=http://qdrant:6333 datn-tools python -m datn.catalog.cli --serving /data/hm/serving import-hm
-    $T -e DATN_PRODUCTS_COLLECTION=hm_products -e DATN_REVIEWS_COLLECTION=hm_reviews -e DATN_VECTOR_SIZE=512 datn-tools python -m datn.indexing.cli --qdrant-url http://qdrant:6333 --pg-dsn postgresql://mini_market:<mk>@postgres:5432/mini_market_hm index-products --serving /data/hm/serving --recreate
+    T="docker run --rm --network datn_default -v $PWD/apps:/app/apps:ro -v $PWD/data:/data"
+    $T datn-tools python -m jobs.catalog.cli --serving /data/hm/serving build-hm --images /data/hm/images
+    # backend phải chạy một lần trên DB mới để tạo bảng; tạo admin/demo: docker cp apps/backend/scripts/create_users.py datn-backend:/tmp/ && docker exec -e PYTHONPATH=/app datn-backend python /tmp/create_users.py
+    $T -e DATN_PG_DSN=postgresql://mini_market:<mk>@postgres:5432/mini_market_hm -e QDRANT_URL=http://qdrant:6333 datn-tools python -m jobs.catalog.cli --serving /data/hm/serving import-hm
+    $T -e DATN_PRODUCTS_COLLECTION=hm_products -e DATN_REVIEWS_COLLECTION=hm_reviews -e DATN_VECTOR_SIZE=512 datn-tools python -m jobs.indexing.cli --qdrant-url http://qdrant:6333 --pg-dsn postgresql://mini_market:<mk>@postgres:5432/mini_market_hm index-products --serving /data/hm/serving --recreate
 
 Khi không demo, các container `datn-web`, `datn-rag` và `datn-recommender` có thể để dừng (`docker stop`) để tiết kiệm RAM; chúng có `restart: unless-stopped` nên không tự bật lại khi VM khởi động lại.
 IP của bạn đổi thì SSH bị chặn: cập nhật rule `ssh-from-my-ip` của NSG `vm-datnNSG` sang IP mới (`az network nsg rule update ... --source-address-prefixes <ip>/32`).
@@ -71,9 +78,9 @@ Nếu cloud-init không chạy (Docker chưa có), cài tay: `curl -fsSL https:/
 
 ## Các bước
 1. Cài CLI và đăng nhập: `winget install Microsoft.AzureCLI`, rồi `az login`.
-2. `cp hm/deploy/azure/config.env.example hm/deploy/azure/config.env`, chỉnh `AZ_LOCATION` cho đúng region được phép
+2. `cp deploy/azure/config.env.example deploy/azure/config.env`, chỉnh `AZ_LOCATION` cho đúng region được phép
    (xem Portal > Subscriptions > Policies, hoặc để script tự báo khi size không dùng được).
-3. `hm/deploy/azure/01-setup.sh` : kiểm tra size khả dụng, hiển thị giá, hỏi xác nhận rồi mới tạo VM.
+3. `deploy/azure/01-setup.sh` : kiểm tra size khả dụng, hiển thị giá, hỏi xác nhận rồi mới tạo VM.
 4. **Tạo budget thủ công trong Portal** (script không làm được việc này một cách đáng tin cậy):
    Cost Management + Billing > Budgets > Add. Đặt $60, cảnh báo ở 50% / 80% / 100%, gửi email cho bạn.
    Budget chỉ cảnh báo, không chặn chi tiêu. Sau khi tạo subscription có thể mất tới 48 giờ mới xem được chi phí.
@@ -84,7 +91,7 @@ Nếu cloud-init không chạy (Docker chưa có), cài tay: `curl -fsSL https:/
 ## Chạy stack trên VM
 Trên VM, trong thư mục repo, tạo `.env` có `POSTGRES_PASSWORD` và `JWT_SECRET` do bạn tự sinh (overlay từ chối chạy nếu thiếu), rồi:
 
-    docker compose -f docker-compose.yml -f hm/deploy/azure/docker-compose.azure.yml --profile ai up -d
+    docker compose -f docker-compose.yml -f deploy/azure/docker-compose.azure.yml --profile ai up -d
 
 Overlay bind mọi cổng vào 127.0.0.1 nên public IP chỉ lộ SSH (NSG cũng chỉ mở 22 cho IP hiện tại của bạn).
 

@@ -7,16 +7,16 @@ import time
 
 import pytest
 
-from datn.agent.filters import is_stricter
-from datn.agent.intent import detect_lang, fold, parse_intent, parse_price
-from datn.agent.session import SessionStore, ShownProduct
-from datn.rag.answer import AnswerGenerator, template_compare, template_search
-from datn.rag.context import EvidenceContext, check_grounding, extract_citations, format_vnd
-from datn.rag.evidence import Review
-from datn.rag.llm import OpenAICompatLLM, parse_json_object
-from datn.retrieval import schema as S
-from datn.retrieval.filters import Hit, SearchFilters
-from datn.retrieval.search import rrf_fuse
+from chatbot.agent.filters import is_stricter
+from chatbot.intent import detect_lang, fold, parse_intent, parse_price
+from chatbot.memory.session import SessionStore, ShownProduct
+from chatbot.generation.answer import AnswerGenerator, template_compare, template_search
+from chatbot.generation.context import EvidenceContext, check_grounding, extract_citations, format_vnd
+from chatbot.generation.evidence import Review
+from chatbot.generation.llm import OpenAICompatLLM, parse_json_object
+from shared import schema as S
+from chatbot.retrieval.filters import Hit, SearchFilters
+from chatbot.retrieval.search import rrf_fuse
 
 
 # ---- text normalisation ------------------------------------------------------------
@@ -300,7 +300,7 @@ def test_json_extraction():
 # ---- LLM client (Gemini through the OpenAI-compatible endpoint) -------------------------------
 import httpx  # noqa: E402
 
-from datn.rag.llm import LLMUnavailable  # noqa: E402
+from chatbot.generation.llm import LLMUnavailable  # noqa: E402
 
 
 def _llm(handler, **kw):
@@ -322,7 +322,7 @@ def no_sleep(monkeypatch):
     async def _instant(_):
         return None
 
-    monkeypatch.setattr("datn.rag.llm.asyncio.sleep", _instant)
+    monkeypatch.setattr("chatbot.generation.llm.asyncio.sleep", _instant)
 
 
 async def test_llm_request_shape_for_gemini():

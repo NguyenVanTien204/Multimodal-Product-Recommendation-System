@@ -2,7 +2,7 @@
 
 > **Phạm vi bộ dữ liệu (cập nhật 06/10/2026):** tài liệu này mô tả hệ thống được xây và đo trên dữ liệu **Amazon** (152.086 sản phẩm, 1024 chiều, review thật). Từ 06/10/2026 web, RAG và recommender chạy trên **H&M** (quyết định D2/D3 đã chốt trong [`./hm/05_thesis_plan.md`](./05_thesis_plan.md)): xem [`./hm/06_web_migration.md`](./06_web_migration.md) cho những gì đã đổi (catalog, vector 512 chiều, bộ lọc nhóm khách/màu, review minh hoạ). Các con số đo ở các mục 7–10 bên dưới (độ trễ, review → sản phẩm, tiếng Việt) **chỉ đúng cho Amazon**. Mã nguồn vẫn hỗ trợ cả hai catalog, chọn bằng biến môi trường `DATN_PRODUCTS_COLLECTION`, `DATN_REVIEWS_COLLECTION`, `DATN_VECTOR_SIZE`.
 
-> **Dọn dẹp mã 15/10/2026:** mã chỉ phục vụ Amazon đã gỡ khỏi `hm/` (indexer 152k, gói `vectordb`, `evaluation`, bộ sinh notebook Kaggle cho review; còn trong lịch sử git). Các số đo ở mục 8–9 giữ nguyên làm hồ sơ. Lệnh và đường dẫn hiện hành: `python -m datn.indexing.cli index-products | index-reviews | info` (hoặc `datn-index`); chat agent ở `hm/src/datn/agent/` (xem `hm/README.md`).
+> **Dọn dẹp mã 15/10/2026:** mã chỉ phục vụ Amazon đã gỡ khỏi `hm/` (indexer 152k, gói `vectordb`, `evaluation`, bộ sinh notebook Kaggle cho review; còn trong lịch sử git). Các số đo ở mục 8–9 giữ nguyên làm hồ sơ. Lệnh và đường dẫn hiện hành: `python -m jobs.indexing.cli index-products | index-reviews | info` (hoặc `datn-index`); chat agent ở `apps/rag/chatbot/agent/` (xem `hm/README.md`).
 
 Tài liệu mô tả hệ thống chatbot đã xây dựng (Pha 3–5 trong ROADMAP): kiến trúc, quyết định thiết kế, cách chạy, và các giới hạn đã biết.
 
@@ -20,15 +20,15 @@ Web (Next.js)  ──►  Backend marketplace (FastAPI, :8000)  ──►  RAG s
 
 | Thành phần | Mã nguồn | Vai trò |
 |---|---|---|
-| Encoder truy vấn | `hm/src/datn/retrieval/encoder.py` | Jina CLIP v2 (cùng model đã embed catalog). Text query dùng `task="retrieval.query"`; ảnh người dùng dùng `encode_image`. |
-| Chỉ mục | `hm/src/datn/indexing/hm_indexer.py`, CLI `datn-index` | Dựng collection `hm_products` và `hm_reviews` (H&M, 512 chiều). |
-| Tìm kiếm lai | `hm/src/datn/retrieval/search.py`, `filters.py` | Vector search trên 2 named vector (text, image) + filter payload trong Qdrant, hợp nhất bằng weighted RRF. |
-| Bằng chứng (RAG) | `hm/src/datn/rag/evidence.py` | Lấy review **giới hạn theo đúng sản phẩm đang bàn**, xếp theo độ liên quan tới câu hỏi + lượt hữu ích. |
-| Context + kiểm chứng | `hm/src/datn/rag/context.py` | Đánh mã trích dẫn `[P#]`/`[R#.#]`, kiểm tra câu trả lời không bịa giá/không trích dẫn ảo. |
-| Sinh câu trả lời | `hm/src/datn/rag/answer.py`, `llm.py` | LLM (OpenAI-compatible, tuỳ chọn) có kiểm chứng; hỏng/không cấu hình → template dựng thẳng từ dữ liệu. |
-| Agent | `hm/src/datn/agent/*` | Phân tích ý định VI/EN, quản lý session, refine không cần train lại, điều phối các bước. |
-| Service | `hm/apps/rag/` | FastAPI: `/chat /search /recommend /refine /explain /compare /health`. |
-| Gateway | `hm/apps/backend/app/chat/` | `POST /chat` cho web; có fallback tìm từ khoá khi RAG service hỏng. |
+| Encoder truy vấn | `apps/rag/chatbot/retrieval/encoder.py` | Jina CLIP v2 (cùng model đã embed catalog). Text query dùng `task="retrieval.query"`; ảnh người dùng dùng `encode_image`. |
+| Chỉ mục | `apps/jobs/indexing/hm_indexer.py`, CLI `datn-index` | Dựng collection `hm_products` và `hm_reviews` (H&M, 512 chiều). |
+| Tìm kiếm lai | `apps/rag/chatbot/retrieval/search.py`, `filters.py` | Vector search trên 2 named vector (text, image) + filter payload trong Qdrant, hợp nhất bằng weighted RRF. |
+| Bằng chứng (RAG) | `apps/rag/chatbot/generation/evidence.py` | Lấy review **giới hạn theo đúng sản phẩm đang bàn**, xếp theo độ liên quan tới câu hỏi + lượt hữu ích. |
+| Context + kiểm chứng | `apps/rag/chatbot/generation/context.py` | Đánh mã trích dẫn `[P#]`/`[R#.#]`, kiểm tra câu trả lời không bịa giá/không trích dẫn ảo. |
+| Sinh câu trả lời | `apps/rag/chatbot/generation/answer.py`, `llm.py` | LLM (OpenAI-compatible, tuỳ chọn) có kiểm chứng; hỏng/không cấu hình → template dựng thẳng từ dữ liệu. |
+| Agent | `apps/rag/chatbot/*` | Phân tích ý định VI/EN, quản lý session, refine không cần train lại, điều phối các bước. |
+| Service | `apps/rag/` | FastAPI: `/chat /search /recommend /refine /explain /compare /health`. |
+| Gateway | `apps/backend/app/chat/` | `POST /chat` cho web; có fallback tìm từ khoá khi RAG service hỏng. |
 
 ## 2. Dữ liệu và chỉ mục
 
@@ -92,20 +92,20 @@ RAG_LLM_MODEL=qwen2.5:7b-instruct
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Test tự động (`tests/`: thư viện RAG, service `hm/apps/rag`, gateway `/chat` của backend) | 78/78 đạt |
+| Test tự động (`tests/`: thư viện RAG, service `apps/rag`, gateway `/chat` của backend) | 78/78 đạt |
 | Index `products` (152.086 điểm), `reviews` (295.383 điểm, nạp từ Kaggle) | Xong; sha256 file khớp `manifest.json` |
 | Tìm text (có lọc giá), refine, explain, compare, tìm bằng ảnh, gọi recommender checkpoint | Đã chạy thật trên dữ liệu (host) |
 | Đo độ trễ và đánh giá truy xuất | Xong trên Kaggle (T4), xem mục 9 |
-| LLM Gemini | Client + retry + ngắt mạch đã kiểm bằng test (transport giả); **chưa gọi Gemini thật** (cần khoá) — chạy `python hm/scripts/check_llm.py` |
+| LLM Gemini | Client + retry + ngắt mạch đã kiểm bằng test (transport giả); **chưa gọi Gemini thật** (cần khoá) — chạy `python scripts/check_llm.py` |
 | Docker `rag` + gateway backend, giao diện web trên trình duyệt, lọc giá/thương hiệu bằng `datn-eval-retrieval` | Chưa chạy (code có, đã qua `tsc`/`py_compile`) |
 
 ## 8. Phần nặng chạy trên Kaggle
 
-Embed review, đo độ trễ GPU/CPU và đánh giá truy xuất nằm trong `hm/notebooks/kaggle_rag_reviews_and_eval.ipynb` (sinh bởi `hm/scripts/build_rag_notebooks.py`).
+Embed review, đo độ trễ GPU/CPU và đánh giá truy xuất nằm trong `notebooks/kaggle_rag_reviews_and_eval.ipynb` (sinh bởi `scripts/build_rag_notebooks.py`).
 
-**Notebook độc lập, một nguồn dữ liệu.** Chỉ cần một Kaggle Dataset chứa 9 file (`items`, `train`, `valid`, `test`, `candidate_interactions` `.parquet`; `image_embeddings.npy`, `text_embeddings.npy` và 2 file metadata của chúng). Không cần dataset chứa mã nguồn: mọi hàm dùng trong notebook được sao chép nguyên văn từ `hm/src/datn/` lúc sinh notebook bằng `ast` (các cell gắn thẻ `embedded`), nên không thể lệch với code của dịch vụ. Sau khi sửa `hm/src/datn/`, chạy lại `python hm/scripts/build_rag_notebooks.py --check` để sinh lại và kiểm tra.
+**Notebook độc lập, một nguồn dữ liệu.** Chỉ cần một Kaggle Dataset chứa 9 file (`items`, `train`, `valid`, `test`, `candidate_interactions` `.parquet`; `image_embeddings.npy`, `text_embeddings.npy` và 2 file metadata của chúng). Không cần dataset chứa mã nguồn: mọi hàm dùng trong notebook được sao chép nguyên văn từ `src/datn/` lúc sinh notebook bằng `ast` (các cell gắn thẻ `embedded`), nên không thể lệch với code của dịch vụ. Sau khi sửa `src/datn/`, chạy lại `python scripts/build_rag_notebooks.py --check` để sinh lại và kiểm tra.
 
-1. Tạo Dataset từ 9 file (`python hm/scripts/pack_kaggle_rag_inputs.py` liệt kê đường dẫn và dung lượng, ~1,3 GB), Add Input, bật GPU + Internet, Run all.
+1. Tạo Dataset từ 9 file (`python scripts/pack_kaggle_rag_inputs.py` liệt kê đường dẫn và dung lượng, ~1,3 GB), Add Input, bật GPU + Internet, Run all.
 2. Notebook ghim `transformers==4.46.3` và **dừng ngay** nếu vector tính lại của 16 sản phẩm không khớp vector catalog (cosine < 0,99), để không tạo 300k vector sai.
 3. Tải `review_embeddings.npy`, `reviews_meta.parquet`, `manifest.json`, `results.json` về, rồi nạp vào Qdrant (không cần GPU; lệnh xoá và tạo lại collection `reviews`, nên phần index dở dang trước đó bị thay thế):
    ```
@@ -150,7 +150,7 @@ Lưu ý: kết quả review→sản phẩm thấp về tuyệt đối vì review
 
 ## 10. Đo hiệu năng dịch vụ (RTX 3050 4 GB, 30/09/2026)
 
-`hm/scripts/benchmark_rag.py` gọi HTTP vào dịch vụ thật (recommender ở Docker CPU, Qdrant ở Docker, không có LLM), 10 lượt/kịch bản sau 2 lượt khởi động; số chi tiết theo từng giai đoạn nằm trong `data/artifacts/rag_eval/benchmark_gpu.json` (`meta.timings_ms`). VRAM dùng ~2,4 GB, RAM tiến trình ~1,5 GB.
+`scripts/benchmark_rag.py` gọi HTTP vào dịch vụ thật (recommender ở Docker CPU, Qdrant ở Docker, không có LLM), 10 lượt/kịch bản sau 2 lượt khởi động; số chi tiết theo từng giai đoạn nằm trong `data/artifacts/rag_eval/benchmark_gpu.json` (`meta.timings_ms`). VRAM dùng ~2,4 GB, RAM tiến trình ~1,5 GB.
 
 | Kịch bản | Trước tối ưu p50 | Sau tối ưu p50 | Sau tối ưu p95 |
 |---|---:|---:|---:|
@@ -190,15 +190,15 @@ RAG_LLM_MAX_TOKENS=1024
 
 Đặt trong `.env` (mẫu: `.env.example`; file `.env` đã bị `.gitignore`). Khoá không bao giờ được ghi vào log, `/health` hay `meta` của phản hồi (`llm_status` chỉ có trạng thái, model, số lần lỗi).
 
-**Độ bền của client** (`hm/src/datn/rag/llm.py`)
+**Độ bền của client** (`apps/rag/chatbot/generation/llm.py`)
 - Lỗi tạm thời (429, 5xx, timeout) được thử lại tối đa 2 lần với backoff, tôn trọng `Retry-After`; lỗi 4xx khác (sai khoá, sai tên model) báo ngay, không thử lại.
 - Ngắt mạch: sau 3 lần lỗi liên tiếp, bỏ qua LLM 30 giây; hết quota chỉ tốn một lần lỗi nhanh thay vì mỗi tin nhắn chờ timeout. Trong lúc đó chatbot vẫn trả lời bằng bản dựng từ dữ liệu.
 - `max_tokens` không bao giờ dưới 1024 vì các model suy luận dùng một phần ngân sách cho "thinking"; nếu câu trả lời rỗng do `finish_reason=length`, lỗi nêu rõ cách chỉnh.
 - Chế độ JSON: nếu nhà cung cấp trả 400 vì `response_format`, tự gửi lại không có tham số đó (kết quả vẫn được trích JSON từ văn bản).
 
-**Chống bịa và chống prompt-injection** (`hm/src/datn/rag/context.py`, `answer.py`)
+**Chống bịa và chống prompt-injection** (`apps/rag/chatbot/generation/context.py`, `answer.py`)
 - Prompt tuyên bố nội dung review chỉ là dữ liệu, không phải mệnh lệnh.
 - Câu trả lời của LLM bị kiểm tra: mã trích dẫn `[P#]/[R#.#]` phải tồn tại; mọi số tiền (kể cả "1 đồng") phải trùng giá trong dữ liệu, chênh lệch giữa hai giá, hoặc ngưỡng người dùng nêu; mọi đường dẫn/tên miền phải có trong dữ liệu. Vi phạm → thử lại một lần kèm danh sách lỗi → vẫn sai thì dùng bản template.
-- Giới hạn: kiểm tra này bắt được payload phổ biến (giá giả, link lạ, trích dẫn ảo) nhưng không chứng minh được LLM không bị dẫn dắt về mặt ngữ nghĩa (ví dụ khen quá mức theo lời một review). `hm/scripts/check_llm.py` có một ca tấn công mẫu; cần thêm bộ ca thử nếu đưa vào sản phẩm thật.
+- Giới hạn: kiểm tra này bắt được payload phổ biến (giá giả, link lạ, trích dẫn ảo) nhưng không chứng minh được LLM không bị dẫn dắt về mặt ngữ nghĩa (ví dụ khen quá mức theo lời một review). `scripts/check_llm.py` có một ca tấn công mẫu; cần thêm bộ ca thử nếu đưa vào sản phẩm thật.
 
-**Tự kiểm với Gemini thật**: `python hm/scripts/check_llm.py` (kết nối, câu trả lời search/explain/compare có căn cứ, ca prompt-injection, JSON intent). Trả về mã 0 chỉ khi mọi kiểm tra đạt. Script này đã được kiểm bằng một server giả tương thích OpenAI; **chưa** chạy với Gemini thật.
+**Tự kiểm với Gemini thật**: `python scripts/check_llm.py` (kết nối, câu trả lời search/explain/compare có căn cứ, ca prompt-injection, JSON intent). Trả về mã 0 chỉ khi mọi kiểm tra đạt. Script này đã được kiểm bằng một server giả tương thích OpenAI; **chưa** chạy với Gemini thật.

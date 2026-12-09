@@ -13,7 +13,7 @@ Bộ định tuyến luật chỉ còn là đường lui (không có LLM, LLM l�
 4. `final.reply` bị kiểm tra bằng code trước khi gửi: trích dẫn tồn tại, giá có trong dữ liệu, không có đường dẫn lạ, và **mã `[P#]` khớp tên sản phẩm trong câu**.
    Sai thì LLM được yêu cầu viết lại (tối đa 2 lần); vẫn sai thì dùng câu mẫu dựng thẳng từ dữ liệu.
 
-## Công cụ (`hm/src/datn/agent/react/tools.py`)
+## Công cụ (`apps/rag/chatbot/agent/react/tools.py`)
 | Công cụ | Việc làm | Bao bọc |
 |---|---|---|
 | `search_products` | tìm theo văn bản/ảnh + lọc giá/màu/đối tượng, xếp hạng lại theo gu cá nhân | `actions.search` |
@@ -48,7 +48,7 @@ nên công cụ trả về đúng dữ liệu mà câu trả lời cuối đư�
 - **Không còn đảm bảo xác định**: cùng một câu có thể được xử lý hơi khác nhau giữa các lần; phần chống bịa (kiểm tra trích dẫn/giá/tên) là rào chắn bằng code, còn chất lượng phán đoán phụ thuộc mô hình.
 - Kiểm tra khớp mã–tên là heuristic bảo thủ (chỉ xét câu có nêu tên sản phẩm).
 
-Kiểm thử: `hm/tests/test_react_agent.py` (LLM kịch bản: ngữ cảnh hội thoại, công cụ, ghi chú, grounding, đường lui), `hm/tests/test_chat_gateway.py` (ghi chú ở backend).
+Kiểm thử: `tests/test_react_agent.py` (LLM kịch bản: ngữ cảnh hội thoại, công cụ, ghi chú, grounding, đường lui), `tests/test_chat_gateway.py` (ghi chú ở backend).
 
 ## Lỗi đã gặp khi chạy thật
 - Mô hình đôi khi viết công cụ ở dạng phẳng `{"tool": "search_products", "query": ...}` thay vì `{"tool", "args": {...}}`; tham số bị mất nên `save_feedback`/`search_products` nhận tham số rỗng. Bộ đọc giờ chấp nhận cả hai dạng (và `arguments`/`parameters`/`params`/`input`), thông báo lỗi nêu rõ tham số nhận được, và tìm kiếm không tham số không còn lặp lại truy vấn cũ. `meta.steps[].calls` lưu tham số và kết quả từng công cụ để dễ chẩn đoán.

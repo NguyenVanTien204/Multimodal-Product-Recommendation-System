@@ -1,18 +1,23 @@
 # DATN Recommender Service
 
-Standalone FastAPI service that serves the trained retrieval (User Tower) and
-reranking (`ResidualListwiseRanker`, `data/artifacts/reranker_v2`) models over
-HTTP. It is the only piece of the web stack allowed to import `datn` (the
-`hm/src/` package; `datn_legacy` from `legacy/src/` serves the Amazon engine) and read Parquet/checkpoint artifacts directly — see
-`hm/docs/web/06-frontend-architecture.md` section 1. `hm/apps/backend` never imports
-`datn`; it calls this service through `DATN_RECOMMENDER_URL` and falls back to
-Qdrant/catalog popularity when it is unavailable.
+Standalone FastAPI service that serves the H&M User Tower, its time-aware serving
+rule and the LightGBM reranker over HTTP. `app/` is the thin HTTP wrapper
+(`app/main.py` loads an `HMRecommender` once at startup and exposes it as
+`POST /recommend`); the inference code is the `recsys/` package next to it, also
+used by `scripts/` and the tests. The taste-memory maths shared with the chatbot
+is `apps/shared/preferences.py`. `apps/backend` imports none of this; it calls
+the service through `DATN_RECOMMENDER_URL` and falls back to Qdrant/catalog
+popularity when it is unavailable.
 
-Core inference logic lives in `legacy/src/datn_legacy/recommenders/reranker/` (candidate
-generation, the reranker model, and the `RerankerPipeline` orchestration) so it
-stays reusable from legacy/notebooks/offline evaluation, not just this service. This
-app is a thin HTTP wrapper: `app/main.py` loads a `RerankerPipeline` once at
-startup and exposes it as `POST /recommend`.
+| `recsys/` file | Contents |
+|---|---|
+| `recommender.py` | `HMRecommender`: ranking and the public API |
+| `loading.py` | reading the serving bundle |
+| `stats.py` | item statistics at the shop clock |
+| `candidates.py` | user state and the 7 candidate sources |
+| `features.py` | the 24 reranker features |
+| `config.py` | constants and data types |
+| `feedback_sim.py` | offline simulation of the taste memory |
 
 ## API
 
@@ -23,26 +28,24 @@ startup and exposes it as `POST /recommend`.
   of erroring, so callers never need to special-case cold start.
 
 `item_id` is the catalog SKU (Amazon ASIN), matching `Product.sku` in the
-marketplace database — `hm/apps/backend` is responsible for translating between
+marketplace database — `apps/backend` is responsible for translating between
 its own `Product.id` and this SKU on both sides of the call.
 
 ## Running via Docker Compose
 
-Already wired into `hm/apps/backend/docker-compose.yml` as the `recommender`
-service. `docker compose up --build` builds it with the **repo root** as
-build context (so it can install `datn` from `hm/src/` and `datn_legacy` from `legacy/src/`) and mounts
-`data/` read-only at `/data`. Set `RECOMMENDER_DEVICE=cuda` in `.env` to use a
+Already wired into `docker-compose.yml` (in `hm/`) as the `recommender`
+service. `docker compose up --build` builds it with `hm/` as build context
+(so it can copy `apps/shared` and `apps/recommender`) and mounts `data/` read-only at `/data`. Set `RECOMMENDER_DEVICE=cuda` in `.env` to use a
 GPU if the Docker host has one; default is `cpu`.
 
 ## Running locally (no Docker)
 
 Requires the same Python environment used for training (`pip install -e
-".[recommenders]"` from the repo root gives you `datn` + torch). From the repo
-root:
+".[hm]"` from `hm/` gives you `recsys`, `shared`, torch and lightgbm). From `hm/`:
 
 ```powershell
 $env:DATN_DATA_DIR = "./data"
-uvicorn app.main:app --app-dir hm/apps/recommender --host 127.0.0.1 --port 8100
+uvicorn app.main:app --app-dir apps/recommender --host 127.0.0.1 --port 8100
 ```
 
 Then point the marketplace backend's `.env` at it:

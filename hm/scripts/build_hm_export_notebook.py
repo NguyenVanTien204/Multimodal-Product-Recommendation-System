@@ -1,9 +1,9 @@
-"""Generate hm/notebooks/export_hm_images_zip.ipynb."""
+"""Generate notebooks/export_hm_images_zip.ipynb."""
 from pathlib import Path
 import nbformat as nbf
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "hm" / "notebooks" / "export_hm_images_zip.ipynb"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "notebooks" / "export_hm_images_zip.ipynb"
 
 def build_notebook():
     nb = nbf.v4.new_notebook()

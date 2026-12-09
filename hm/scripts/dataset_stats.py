@@ -1,6 +1,6 @@
-"""Thống kê mô tả và chẩn đoán bộ dữ liệu H&M `hm_v1` (mẫu 50k khách) — số liệu dùng cho hm/docs/01.
+"""Thống kê mô tả và chẩn đoán bộ dữ liệu H&M `hm_v1` (mẫu 50k khách) — số liệu dùng cho docs/01.
 
-Chạy:  python hm/scripts/dataset_stats.py [--data data/hm] [--out data/artifacts/hm/dataset_stats.json]
+Chạy:  python scripts/dataset_stats.py [--data data/hm] [--out data/artifacts/hm/dataset_stats.json]
 Chỉ cần polars + numpy; không dùng GPU, ~1 phút.
 """
 from __future__ import annotations

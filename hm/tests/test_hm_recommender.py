@@ -10,7 +10,7 @@ import torch
 
 lgb = pytest.importorskip("lightgbm")
 
-from datn.recommenders.hm import FEATURES_V2, SOURCES, HMConfig, HMRecommender, date_to_day, interleave_cold  # noqa: E402
+from recsys import FEATURES_V2, SOURCES, HMConfig, HMRecommender, date_to_day, interleave_cold  # noqa: E402
 
 N, D_MODEL, DIM = 300, 16, 8
 AS_OF = dt.date(2020, 9, 16)

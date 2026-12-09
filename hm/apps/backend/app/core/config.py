@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     qdrant_product_collection: str = "product_embeddings"  # H&M: hm_product_embeddings
     hm_image_dir: str | None = None  # H&M photos (<3 digits>/<article_id>.jpg), served at /static/hm
     datn_recommender_url: str | None = None
-    datn_rag_url: str | None = None  # multimodal RAG chat service (hm/apps/rag)
+    datn_rag_url: str | None = None  # multimodal RAG chat service (apps/rag)
     cors_origins: str = "http://localhost:3000"
 
 

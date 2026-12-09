@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="DATN_", extra="ignore")
 
     data_dir: Path = Path("/data")
-    # Serving bundle written by hm/scripts/export_serving_bundle.py: tower.pt, reranker_lgbm.txt, items.parquet,
+    # Serving bundle written by scripts/export_serving_bundle.py: tower.pt, reranker_lgbm.txt, items.parquet,
     # {text,image}_embeddings.npy, item_daily_counts.parquet (+ optional shop_item_ids.txt).
     hm_dir: str = "hm/serving"
     hm_shop_ids: str = "hm/serving/shop_item_ids.txt"  # optional: article_ids that exist in the shop (one per line)

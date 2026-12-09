@@ -1,0 +1,33 @@
+{
+  "precision@10": {
+    "text": {
+      "product_type_name": 0.87417,
+      "product_group_name": 0.97763,
+      "department_name": 0.68105,
+      "colour_group_name": 0.52978,
+      "graphical_appearance_name": 0.54758
+    },
+    "image": {
+      "product_type_name": 0.74233,
+      "product_group_name": 0.9141,
+      "department_name": 0.39653,
+      "colour_group_name": 0.52615,
+      "graphical_appearance_name": 0.68104
+    },
+    "text+image": {
+      "product_type_name": 0.85503,
+      "product_group_name": 0.97162,
+      "department_name": 0.58567,
+      "colour_group_name": 0.64084,
+      "graphical_appearance_name": 0.63171
+    }
+  },
+  "chance": {
+    "product_type_name": 0.04714849593307377,
+    "product_group_name": 0.23322373314796854,
+    "department_name": 0.010952897203932355,
+    "colour_group_name": 0.08206216736507692,
+    "graphical_appearance_name": 0.2597831144657299
+  },
+  "knn_overlap_text_vs_image@10": 0.15597000000000003
+}

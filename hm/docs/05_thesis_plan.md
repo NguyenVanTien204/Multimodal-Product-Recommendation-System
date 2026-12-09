@@ -59,7 +59,7 @@ Câu hỏi gốc của đề tài (`docs/01-vision.md`): *kết hợp hình ản
 
 | Ưu tiên | Thực nghiệm | Cách làm | Chi phí ước tính |
 |---|---|---|---|
-| **P0** | Ablation modality trên H&M (RQ2) | Chạy 02 + 03 với `HM_MODALITY=id/text/image/multimodal` (4 lần), cùng `item_daily_counts.parquet`; báo cáo tổng thể + `strict_cold` + `never_sold`; bootstrap ghép cặp so với đa phương thức | 4 × (≈ 20 phút 02 + vài phút 03) trên Kaggle |
+| **P0 (xong một phần, `03` E16)** | Ablation modality trên H&M (RQ2): đã trả lời bằng phân tích không huấn luyện lại (M1–M3, M5); **chưa làm**: huấn luyện lại tower riêng từng modality | Chạy 02 + 03 với `HM_MODALITY=id/text/image/multimodal` (4 lần), cùng `item_daily_counts.parquet`; báo cáo tổng thể + `strict_cold` + `never_sold`; bootstrap ghép cặp so với đa phương thức | 4 × (≈ 20 phút 02 + vài phút 03) trên Kaggle |
 | **P0** | CI ghép cặp Reranker − (Tower + luật phục vụ) (RQ5) | Sửa 03: thêm xếp hạng "tower + luật phục vụ" vào `full_report` và `paired_diff` (hiện chỉ so với `recent_popularity`) | Sửa mã nhỏ + chạy lại 03 |
 | **P0** | Nhiều seed | Chạy 02/03 với ≥ 3 seed (đổi `seed` trong `run_config.json` và `torch.manual_seed`); báo cáo trung bình ± độ lệch chuẩn | 3 × toàn bộ pipeline |
 | **P1** | Ablation luật phục vụ với thống kê toàn cục | `HM_ACTIVE_GRID/HM_BONUS_GRID/HM_POP_GRID` cố định từng thành phần = 0; bootstrap trên test | Chạy lại phần đánh giá của 02 (nên bổ sung chế độ "chỉ đánh giá từ checkpoint") |
@@ -78,7 +78,7 @@ Câu hỏi gốc của đề tài (`docs/01-vision.md`): *kết hợp hình ản
 | Bảng 2 | Kết quả chính (thang: popularity → recent_popularity → tower → +luật → +reranker → +cold slot) | `03` mục 0, `results/*.json` |
 | Bảng 3 | Phân tích theo lát (warm / strict-cold / never-sold / repeat / explore) | `03` E12a |
 | Bảng 4 | Ablation: ID-dropout, cold-fix (E1), luật phục vụ (E5/E7), đặc trưng (E3, E12c) | `03` |
-| Bảng 5 | Ablation modality (sau P0) | chưa có |
+| Bảng 5 | Đóng góp của ID / text / ảnh (tắt từng nguồn lúc suy luận, embedding mã hóa gì, cold-start) | `03` E16 (M3, M1, M5) |
 | Bảng 6 | Sampled 1+99 (bảng phụ, kèm baseline) | `03` E13 |
 | Hình 1 | Sơ đồ pipeline | `02` mục 1 (Mermaid) |
 | Hình 2 | Tính thời vụ: % đích test đã bán trong 7/14/28/56 ngày trước; số item bán mỗi tuần | `01` mục 4 |
@@ -96,7 +96,7 @@ Khi vẽ, dùng quy ước màu nhất quán và ghi rõ baseline (kỹ năng `d
 | **D1** | Vai trò bộ dữ liệu | (A) H&M là bộ chính, Amazon là bộ đối chứng/thứ cấp; (B) chỉ H&M, đưa Amazon vào phụ lục; (C) hai bộ ngang hàng | A giữ được toàn bộ công sức Amazon (nhất là RAG, vì Amazon có review) nhưng phải giải thích hai thiết kế mô hình khác nhau; B gọn nhất nhưng mất bằng chứng Amazon; C đòi hỏi chuyển cùng một kiến trúc sang cả hai |
 | **D2** | RAG trên H&M | (a) giữ RAG trên Amazon (có review) như thành phần độc lập; (b) RAG trên H&M chỉ với metadata/mô tả (`detail_desc`, thuộc tính) — không có review nên "giải thích/so sánh" không thể trích dẫn review; (c) khác | **H&M không có review văn bản.** **Đã chốt (06/10/2026): (c)** — RAG chạy hoàn toàn trên H&M; review được *mượn* từ Amazon và ghép vào sản phẩm H&M gần nhất, luôn gắn nhãn `is_mock` ("đánh giá minh hoạ") trong dữ liệu, giao diện và câu trả lời. Xem [`06_web_migration.md`](06_web_migration.md) |
 | **D3** | Web/backend demo | Giữ dữ liệu Amazon hay nạp lại danh mục H&M (105.542 sản phẩm, embedding Jina 512 chiều đã có; ảnh ở `data/hm/Image`) | **Đã chốt: H&M.** Shop bán 72.811 sản phẩm có ảnh; Amazon giữ làm đối chứng/đường lùi (đổi bằng biến môi trường). Chạy trên Azure |
-| **D4** | Đưa suy luận H&M vào `hm/src/datn/` | Cần port: thống kê item theo cutoff, tower + luật phục vụ, 7 nguồn ứng viên, `featurize`, LightGBM, kênh cold, chèn vị trí | **Đã làm:** `hm/src/datn/recommenders/hm/pipeline.py`; khớp notebook đến 4 chữ số trên 2.799 khách test (HitRate@12 0,1275, @100 0,3651), kiểm bằng `hm/scripts/parity_check.py` và `eval_port.py` |
+| **D4** | Đưa suy luận H&M vào package dùng chung (nay là `apps/recommender/recsys/`) | Cần port: thống kê item theo cutoff, tower + luật phục vụ, 7 nguồn ứng viên, `featurize`, LightGBM, kênh cold, chèn vị trí | **Đã làm:** `apps/recommender/recsys/`; khớp notebook đến 4 chữ số trên 2.799 khách test (HitRate@12 0,1275, @100 0,3651), kiểm bằng `scripts/parity_check.py` và `eval_port.py` |
 | **D5** | Thống kê toàn cục như một phần của phương pháp | Chấp nhận như giả định hệ thống (có sẵn khi triển khai) hay chỉ báo cáo bản mẫu 50k | Nên báo cả hai (đã có hai bộ số: E3, E8) |
 | **D6** | Mục tiêu chính của kênh cold | Tối ưu chỉ số tổng (`HM_COLD_EVERY=0`) hay độ phủ cold (10 hoặc 5) | Là lựa chọn sản phẩm; báo cáo cả ba |
 
@@ -144,8 +144,8 @@ Phần này dựa trên mục lục và nội dung các file; các số Amazon t
 6. Ghi nguồn số liệu (file JSON, mục E) cho mọi bảng.
 
 ## 10. Việc kỹ thuật kế tiếp (không phải thực nghiệm)
-* Port suy luận vào `hm/src/datn/` (D4) và thêm kiểm thử đơn vị cho `featurize`, luật phục vụ, chèn vị trí.
+* Port suy luận vào `apps/recommender/recsys/` (D4) và thêm kiểm thử đơn vị cho `featurize`, luật phục vụ, chèn vị trí.
 * Thêm chế độ "chỉ đánh giá từ checkpoint" cho 02 (tách quét tham số khỏi huấn luyện).
 * Nạp danh mục H&M vào Qdrant nếu chọn demo trên H&M (D3).
-* Đổi tên `best_retrieval (1).pt` → `best_retrieval.pt` trong `hm/checkpoints/` (tên hiện tại do tải về trùng tên).
+* Đổi tên `best_retrieval (1).pt` → `best_retrieval.pt` trong `checkpoints/` (tên hiện tại do tải về trùng tên).
 * **Cần xác nhận mã sinh viên**: `docs/LuanVan/Bao_cao.md` ghi `2121050201`, còn `docs/LuanVan/00_Mo_dau.md` và `README.md` ghi `2221050201`. Hai file không nhất quán; chỉ chủ đề tài mới biết giá trị đúng nên chưa sửa.

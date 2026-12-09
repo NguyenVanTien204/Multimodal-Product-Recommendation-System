@@ -5,20 +5,20 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from datn.agent.intent import parse_intent
-from datn.agent.orchestrator import ChatAgent, ChatRequest
-from datn.agent.preferences import (
+from chatbot.intent import parse_intent
+from chatbot.agent.orchestrator import ChatAgent, ChatRequest
+from shared.preferences import (
     NEGATIVE_WEIGHT,
     PreferenceEvent,
     PreferenceProfile,
     merge_history,
     neighbour_penalty,
 )
-from datn.agent.recommender_client import PersonalRanking, RecommenderClient
-from datn.agent.session import SessionStore
-from datn.rag.llm import OpenAICompatLLM
-from datn.retrieval import schema as S
-from datn.retrieval.filters import Hit
+from chatbot.agent.recommender_client import PersonalRanking, RecommenderClient
+from chatbot.memory.session import SessionStore
+from chatbot.generation.llm import OpenAICompatLLM
+from shared import schema as S
+from chatbot.retrieval.filters import Hit
 
 DAY = 86400.0
 NOW = 1_800_000_000.0
@@ -309,7 +309,7 @@ async def test_like_while_asking_for_similar_is_recorded_as_like(agent):
 
 
 # ---- simulation engine ------------------------------------------------------------------------
-from datn.recommenders.hm.feedback_sim import (  # noqa: E402
+from recsys.feedback_sim import (  # noqa: E402
     SimUser,
     paired_bootstrap,
     rerank_with_penalty,

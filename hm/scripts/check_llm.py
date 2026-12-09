@@ -1,7 +1,7 @@
 """Smoke-test the configured LLM (e.g. Gemini) with the exact prompts the chatbot uses.
 
     set RAG_LLM_API_KEY in .env (see .env.example), then:
-    python hm/scripts/check_llm.py
+    python scripts/check_llm.py
 
 Checks: connectivity, grounded answers for search / explain / compare (citations and
 prices verified by the same checker the service uses), robustness against a review that
@@ -16,8 +16,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "hm" / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "apps"), str(ROOT / "apps" / "rag")]
 
 
 def load_dotenv(path: Path) -> None:
@@ -32,11 +32,11 @@ def load_dotenv(path: Path) -> None:
 
 load_dotenv(ROOT / ".env")
 
-from datn.rag.answer import AnswerGenerator, template_compare, template_explain, template_search  # noqa: E402
-from datn.rag.context import EvidenceContext, check_grounding  # noqa: E402
-from datn.rag.evidence import Review  # noqa: E402
-from datn.rag.llm import LLMUnavailable, OpenAICompatLLM, parse_json_object  # noqa: E402
-from datn.retrieval import schema as S  # noqa: E402
+from chatbot.generation.answer import AnswerGenerator, template_compare, template_explain, template_search  # noqa: E402
+from chatbot.generation.context import EvidenceContext, check_grounding  # noqa: E402
+from chatbot.generation.evidence import Review  # noqa: E402
+from chatbot.generation.llm import LLMUnavailable, OpenAICompatLLM, parse_json_object  # noqa: E402
+from shared import schema as S  # noqa: E402
 
 
 def make_llm() -> OpenAICompatLLM:

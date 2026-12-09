@@ -1,8 +1,8 @@
 """DEPRECATED (2026-10-05) — bộ sinh notebook H&M phiên bản v1.
 
-Các notebook hm/notebooks/00..03 đã được viết lại thủ công (v2: ID-dropout, luật phục vụ, refit, sampled 1+99, reranker LightGBM,
+Các notebook notebooks/00..03 đã được viết lại thủ công (v2: ID-dropout, luật phục vụ, refit, sampled 1+99, reranker LightGBM,
 kênh cold CLIP) và là nguồn chính thức. Chạy script này sẽ GHI ĐÈ chúng bằng bản v1 cũ, vì vậy nó bị chặn trừ khi truyền --force.
-Xem hm/docs/04_notebook_guide.md, mục 8.
+Xem docs/04_notebook_guide.md, mục 8.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ if "--force" not in sys.argv:
 import nbformat as nbf  # noqa: E402
 
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "hm" / "notebooks"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "notebooks"
 
 
 def nb(title: str, *cells: str):

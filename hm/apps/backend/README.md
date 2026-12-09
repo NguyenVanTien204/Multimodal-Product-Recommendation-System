@@ -1,9 +1,9 @@
 # Mini Marketplace Backend
 
 Backend độc lập cho web bán hàng: FastAPI + PostgreSQL + Qdrant. Thư mục này
-không import `hm/src/datn/`, không đọc Parquet/checkpoint và không can thiệp tiến
+không import code AI (`chatbot`, `recsys`), không đọc Parquet/checkpoint và không can thiệp tiến
 trình train. Model retrieval (User Tower) + reranking chạy trong service riêng
-tại `hm/apps/recommender/`; marketplace chỉ gọi qua `DATN_RECOMMENDER_URL`, dịch
+tại `apps/recommender/`; marketplace chỉ gọi qua `DATN_RECOMMENDER_URL`, dịch
 `Product.id` (Postgres) sang `Product.sku` (ASIN, khớp vocab của model) ở hai
 chiều, và tự rơi về Qdrant/catalog popularity khi service đó không sẵn sàng.
 
@@ -17,7 +17,7 @@ chiều, và tự rơi về Qdrant/catalog popularity khi service đó không s�
 - Lịch sử đơn hàng.
 - Gợi ý cá nhân hóa (`/recommendations/for-you`) và gateway tuần tự
   (`/recommendations/sequential`) qua model retrieval+reranking thật
-  (`hm/apps/recommender/`), fallback Qdrant (vector nội dung thật, xem
+  (`apps/recommender/`), fallback Qdrant (vector nội dung thật, xem
   `legacy/scripts/index_qdrant_vectors.py`) rồi fallback catalog popularity.
 - Qdrant index/search sản phẩm tương tự (`/recommendations/products/{id}/similar`).
 

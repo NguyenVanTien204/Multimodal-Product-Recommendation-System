@@ -2,8 +2,8 @@
 
 Pool = item chưa bán trong mẫu trước ngày bắt đầu cửa sổ test. Đích = item thuộc pool được mua ở tuần test.
 So sánh Hit@K (trong pool) của: độ giống CLIP với lịch sử user, prior "giống hàng mới ra gần đây", và tổng hai z-score.
-Chạy:  python hm/scripts/probe_cold_clip.py [--data data/hm]   (chỉ cần polars + numpy, ~1 phút, CPU)
-Kết quả đã dẫn trong hm/docs/03_experiments_and_results.md (mục E10).
+Chạy:  python scripts/probe_cold_clip.py [--data data/hm]   (chỉ cần polars + numpy, ~1 phút, CPU)
+Kết quả đã dẫn trong docs/03_experiments_and_results.md (mục E10).
 """
 from __future__ import annotations
 
