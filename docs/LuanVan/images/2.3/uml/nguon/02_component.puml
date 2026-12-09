@@ -1,0 +1,42 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+skinparam componentStyle uml2
+skinparam nodesep 40
+skinparam ranksep 50
+
+component "Giao diện web" as Web
+component "Backend cửa hàng" as BE
+component "Dịch vụ RAG\n(chatbot)" as RAG
+component "Dịch vụ gợi ý" as REC
+component "Mô hình ngôn ngữ\n«hệ thống ngoài»" as LLM
+database "PostgreSQL\n(dữ liệu nghiệp vụ)" as PG
+database "Qdrant\n(kho vector)" as QD
+
+() "REST API" as IREST
+() "Chat API" as ICHAT
+() "Recommend API" as IREC
+() "LLM API" as ILLM
+() "SQL" as ISQL
+() "Tìm kiếm vector" as IVEC
+
+BE -up- IREST
+Web ..> IREST : <<use>>
+
+RAG -up- ICHAT
+BE ..> ICHAT : <<use>>
+
+REC -up- IREC
+BE ..> IREC : <<use>>
+RAG ..> IREC : <<use>>
+
+LLM -up- ILLM
+RAG ..> ILLM : <<use>>
+
+PG -up- ISQL
+BE ..> ISQL : <<use>>
+
+QD -up- IVEC
+BE ..> IVEC : <<use>>
+RAG ..> IVEC : <<use>>
+@enduml

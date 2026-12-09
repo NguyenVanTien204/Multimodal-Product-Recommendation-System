@@ -1,0 +1,45 @@
+@startuml
+!include style.puml
+hide footbox
+skinparam ParticipantPadding 14
+
+participant "Vòng lặp\n(harness)" as H
+participant "Mô hình\nngôn ngữ" as L
+participant "Công cụ" as T
+participant "Kiểm chứng\n(bằng mã)" as C
+participant "Bộ định tuyến\ntheo luật" as R
+
+note over H
+  Ngữ cảnh của lượt: ghi chú sở thích, món đã thích hoặc loại,
+  lịch sử mua, bộ lọc hiện tại, danh sách đang hiển thị,
+  16 tin nhắn gần nhất và câu khách vừa gửi
+end note
+
+alt mô hình sẵn sàng và tuân thủ giao thức
+  loop đến khi có final, tối đa 5 lần gọi mô hình
+    H -> L : Ngữ cảnh + các OBSERVATION trước đó
+    alt cần dùng công cụ
+      L --> H : Thought + actions (tối đa 3 công cụ)
+      H -> T : Chạy từng công cụ
+      T --> H : OBSERVATION
+    else đủ thông tin
+      L --> H : Thought + final (reply, suggestions)
+    end
+  end
+
+  H -> C : Kiểm chứng câu trả lời cuối
+  alt đạt
+    H -> H : Gửi cho khách kèm danh sách sản phẩm
+  else không đạt
+    loop tối đa 2 lần
+      H -> L : Yêu cầu viết lại kèm danh sách lỗi
+      L --> H : Câu trả lời mới
+    end
+    opt vẫn không đạt
+      H -> H : Dùng câu trả lời mẫu dựng từ dữ liệu
+    end
+  end
+else mô hình lỗi, không có hoặc sai giao thức
+  H -> R : Chuyển lượt cho bộ định tuyến theo luật
+end
+@enduml

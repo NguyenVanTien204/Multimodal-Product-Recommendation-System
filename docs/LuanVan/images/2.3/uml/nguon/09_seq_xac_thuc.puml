@@ -1,0 +1,40 @@
+@startuml
+!include style.puml
+hide footbox
+autonumber "<b>0"
+
+actor "Khách" as K
+participant "Giao diện web" as W
+participant "Backend" as B
+database "PostgreSQL" as P
+
+== Đăng nhập ==
+K -> W : Nhập email, mật khẩu
+W -> B : POST /auth/login
+activate B
+B -> P : Tìm người dùng theo email
+P --> B : Người dùng + mật khẩu đã băm
+B -> B : Kiểm tra mật khẩu (bcrypt)
+alt hợp lệ
+  B --> W : Mã JWT (hết hạn sau 60 phút)
+  W -> W : Lưu mã JWT trong trình duyệt
+else không hợp lệ
+  B --> W : 401
+end
+deactivate B
+
+== Gọi API cần quyền ==
+W -> B : Yêu cầu + tiêu đề Authorization
+activate B
+B -> B : Kiểm tra chữ ký và hạn của mã JWT
+alt mã thiếu, sai hoặc hết hạn
+  B --> W : 401
+else điểm cuối quản trị và không phải quản trị viên
+  B --> W : 403
+else hợp lệ
+  B -> P : Thực hiện nghiệp vụ
+  P --> B : Kết quả
+  B --> W : 200 + dữ liệu
+end
+deactivate B
+@enduml

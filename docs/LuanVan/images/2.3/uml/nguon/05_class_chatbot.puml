@@ -1,0 +1,84 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 50
+
+class "Tác tử chat" as Agent {
+  + xử lý(yêu cầu) : phản hồi
+}
+class "Vòng lặp ReAct" as Loop {
+  số bước tối đa
+  + chạy(phiên, yêu cầu) : câu trả lời
+}
+class "Bộ định tuyến luật" as Rules <<dự phòng>> {
+  + chọn hành động(tin nhắn)
+}
+class "Kiểm chứng\ncâu trả lời" as Check {
+  + kiểm tra(câu trả lời, bằng chứng) : danh sách lỗi
+}
+class "Mô hình ngôn ngữ" as LLM <<hệ thống ngoài>>
+
+abstract class "Công cụ" as Tool {
+  tên
+  mô tả
+  + chạy(tham số) : quan sát
+}
+class "Công cụ truy xuất" as Read {
+  tìm, gợi ý, tìm giống,\nchi tiết, so sánh
+}
+class "Công cụ ghi nhớ" as Write {
+  ghi nhận phản hồi,\nghi nhớ, quên ghi chú
+}
+
+class "Phiên hội thoại" as Session {
+  truy vấn
+  danh sách đang hiển thị
+  tin nhắn gần nhất
+}
+class "Bộ lọc tìm kiếm" as Filter {
+  khoảng giá
+  nhóm khách
+  màu
+}
+class "Bằng chứng" as Evidence {
+  sản phẩm
+  đánh giá có mã trích dẫn
+}
+class "Sự kiện sở thích" as Event {
+  sản phẩm
+  loại (xem, nhấp, thích, không thích)
+  thời điểm
+}
+class "Ghi chú gu" as Note {
+  nội dung
+  loại
+}
+class "Hồ sơ sở thích" as Profile {
+  điểm theo sản phẩm
+  + món thích() : danh sách
+  + món không thích() : danh sách
+}
+
+Agent --> Loop : dùng
+Agent --> Rules : dùng khi\ndự phòng
+Agent "1" o-- "*" Session : quản lý
+Agent ..> Profile : dựng
+
+Loop --> LLM : gọi
+Loop --> "*" Tool : chạy
+Loop --> Check : dùng
+Check ..> Evidence : đối chiếu
+
+Tool <|-- Read
+Tool <|-- Write
+
+Session *-- "1" Filter
+Session *-- "*" Event
+Session *-- "*" Note
+Session --> "1" Evidence : lượt hiện tại
+Profile ..> Event : dựng từ
+@enduml

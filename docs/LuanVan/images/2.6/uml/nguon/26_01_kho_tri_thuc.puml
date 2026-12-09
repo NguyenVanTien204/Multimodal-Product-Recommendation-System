@@ -1,0 +1,37 @@
+@startuml
+!include style.puml
+skinparam swimlaneWidth 420
+
+|Ngoại tuyến (lập chỉ mục một lần)|
+start
+:Đọc danh mục cửa hàng (PostgreSQL, 72.811 sản phẩm có ảnh),
+vector Jina CLIP v2 (512 chiều, mục 2.4.4)
+và đánh giá minh họa (91.256 đánh giá);
+fork
+  :Lập chỉ mục sản phẩm: collection hm_products
+  (hai vector có tên text và image,
+  thông tin lọc: giá, nhóm khách, màu, loại);
+fork again
+  :Lập chỉ mục đánh giá: collection hm_reviews
+  (vector văn bản, mã sản phẩm,
+  số sao, lượt hữu ích, cờ "minh họa");
+end fork
+:Kho tri thức trong Qdrant sẵn sàng (chỉ đọc khi chạy);
+stop
+
+|Mỗi lượt hội thoại|
+start
+:Nhận câu hỏi bằng chữ và/hoặc ảnh;
+:Mã hóa truy vấn bằng Jina CLIP v2
+(cùng không gian với sản phẩm);
+:Tìm theo nghĩa trên hai vector, lọc theo giá,
+màu, nhóm khách ngay trong Qdrant;
+note right: đọc hm_products
+:Hợp nhất thứ hạng (RRF) thành nhóm ứng viên;
+:Lấy đánh giá của đúng các sản phẩm sẽ hiển thị,
+xếp theo độ liên quan;
+note right: đọc hm_reviews
+:Dựng ngữ cảnh có mã trích dẫn [P1], [R1.1], ...
+đưa cho mô hình ngôn ngữ;
+stop
+@enduml

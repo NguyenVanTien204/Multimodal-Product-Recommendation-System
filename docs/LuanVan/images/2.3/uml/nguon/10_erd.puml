@@ -1,0 +1,89 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 50
+skinparam ranksep 60
+
+class users <<table>> {
+  {field} <u>id</u>
+  {field} email «unique»
+  {field} password_hash
+  {field} full_name
+  {field} is_admin
+}
+class categories <<table>> {
+  {field} <u>id</u>
+  {field} name «unique»
+  {field} slug «unique»
+}
+class products <<table>> {
+  {field} <u>id</u>
+  {field} sku «unique»
+  {field} name
+  {field} description
+  {field} price
+  {field} stock_quantity
+  {field} image_url
+  {field} is_active
+  {field} audience
+  {field} attributes (JSON)
+  {field} category_id «FK»
+}
+class carts <<table>> {
+  {field} <u>id</u>
+  {field} user_id «FK, unique»
+}
+class cart_items <<table>> {
+  {field} <u>id</u>
+  {field} cart_id «FK»
+  {field} product_id «FK»
+  {field} quantity
+}
+class orders <<table>> {
+  {field} <u>id</u>
+  {field} user_id «FK»
+  {field} status
+  {field} shipping_address
+  {field} total_amount
+  {field} created_at
+}
+class order_items <<table>> {
+  {field} <u>id</u>
+  {field} order_id «FK»
+  {field} product_id «FK»
+  {field} product_name
+  {field} unit_price
+  {field} quantity
+}
+class preference_events <<table>> {
+  {field} <u>id</u>
+  {field} user_id «FK»
+  {field} product_id «FK»
+  {field} event_id
+  {field} kind
+  {field} ts
+  {field} source
+}
+class taste_notes <<table>> {
+  {field} <u>id</u>
+  {field} user_id «FK»
+  {field} note_id
+  {field} text
+  {field} kind
+  {field} ts
+}
+
+users "1" -- "0..1" carts
+carts "1" -- "0..*" cart_items
+users "1" -- "0..*" orders
+orders "1" -- "1..*" order_items
+users "1" -- "0..*" preference_events
+users "1" -- "0..*" taste_notes
+categories "1" -- "0..*" products
+products "1" -- "0..*" cart_items
+products "1" -- "0..*" order_items
+products "1" -- "0..*" preference_events
+@enduml

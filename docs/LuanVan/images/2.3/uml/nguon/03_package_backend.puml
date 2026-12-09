@@ -1,0 +1,40 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+
+rectangle "Backend cửa hàng" {
+  rectangle "Chat" as chat <<package>>
+  rectangle "Gợi ý" as rec <<package>>
+  rectangle "Đơn hàng" as orders <<package>>
+  rectangle "Giỏ hàng" as cart <<package>>
+  rectangle "Sở thích" as pref <<package>>
+  rectangle "Danh mục" as catalog <<package>>
+  rectangle "Xác thực" as auth <<package>>
+}
+
+component "Dịch vụ RAG" as RAG
+component "Dịch vụ gợi ý" as REC
+database "Qdrant" as QD
+
+chat ..> rec : <<use>>
+chat ..> pref : <<use>>
+chat ..> catalog : <<use>>
+rec ..> pref : <<use>>
+rec ..> orders : <<use>>
+rec ..> cart : <<use>>
+rec ..> catalog : <<use>>
+orders ..> cart : <<use>>
+orders ..> catalog : <<use>>
+cart ..> catalog : <<use>>
+pref ..> catalog : <<use>>
+
+chat ..> RAG : <<use>>
+rec ..> REC : <<use>>
+rec ..> QD : <<use>>
+
+note bottom of auth
+  Mọi gói đều dùng gói Xác thực để kiểm tra quyền
+  và gói lõi (cấu hình, cơ sở dữ liệu, bảo mật);
+  các phụ thuộc này không vẽ để sơ đồ dễ đọc.
+end note
+@enduml

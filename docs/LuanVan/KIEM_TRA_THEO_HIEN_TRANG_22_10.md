@@ -1,0 +1,45 @@
+# Rà soát phần đã viết của luận văn (trước mục 2.5.3) — 22/10/2026
+
+> Phạm vi: bản Word `Báo cáo DATN.docx` (sửa lần cuối 19/10) từ **Mở đầu đến hết 2.5.2**, đối chiếu với dữ liệu gốc, mã và kết quả hiện tại. Các phần dàn ý chưa viết (2.5.3 trở đi, 2.6–2.8, Chương 3, Kết luận) không tính, chỉ ghi chú ở mục 4. Chưa sửa chương nào; tài liệu này chỉ liệt kê chỗ cần sửa, lý do và nguồn thay thế.
+> "Bản md" = `2.4_…md` và `2.5_…md` cùng thư mục (19/10 17:13–17:15).
+
+## 1. Cần sửa (sai hoặc mâu thuẫn với dữ liệu/mã)
+
+| # | Vị trí (Word) | Vấn đề | Cách sửa |
+|---|---|---|---|
+| 1 | **2.3, Bước 3** "…giới hạn… (khoảng **2.000** ứng viên." | Mâu thuẫn ngay trong chương: 2.1 và 2.5.2 nói **≈ 1.000** ứng viên (thực tế 997–1.001). 2.000 là con số của bộ Amazon. Câu cũng thiếu dấu đóng ngoặc. | Sửa thành "khoảng 1.000 ứng viên". |
+| 2 | **2.3, Bước 3 – Xếp hạng lại** "(sử dụng **Residual Listwise Reranker** / LightGBM LambdaRank)" | Residual Listwise Reranker là mô hình của bộ Amazon; H&M dùng LightGBM LambdaRank (2.1, 2.5.3 đều nói vậy). | Chỉ nêu bộ xếp hạng được chọn (xem mục 3, quyết định D). |
+| 3 | **1.3.3 Kiến trúc hai giai đoạn**, đoạn "Tại tầng xếp hạng thứ hai… residual listwise reranker… residual connection… điểm số truy hồi làm tín hiệu cơ sở" | Mô tả kiến trúc Amazon, không còn đúng với hệ thống H&M. | Viết lại ngắn theo bộ xếp hạng đã chọn. Nếu là LightGBM: LambdaRank là mục tiêu xếp hạng theo danh sách, nên ý "tối ưu trực tiếp NDCG" vẫn dùng được; bỏ phần "residual". |
+| 4 | **2.5, đoạn mở đầu** "mỗi tuần chỉ khoảng **4 đến 5 nghìn** trong số hơn 105 nghìn sản phẩm thực sự được bán" | Sai. 4,2–5,1 nghìn là con số **trong mẫu 50.000 khách** (chỉ thấy khoảng 4% giao dịch). Theo thống kê toàn bộ giao dịch mà mô hình dùng, trung bình **20.978** sản phẩm/tuần (19,9% danh mục); 4 tuần cuối: 17.986; 18.611; 19.362; 19.614 (tính lại từ `item_daily_counts.parquet`). Bản md ghi "khoảng 21 nghìn", **đúng**. | Dùng câu của bản md: "khoảng một phần năm danh mục (khoảng 21 nghìn trong hơn 105 nghìn sản phẩm)". |
+| 5 | **2.4.2**, gạch "khách hàng chỉ có 1 ngày mua nhưng mua nhiều sản phẩm: **Sản phẩm đầu tiên làm đích**, các sản phẩm khác làm ngữ cảnh" | Không khớp mã (`PairData` trong notebook 02): với khách chỉ có một ngày mua, **mỗi sản phẩm lần lượt làm đích** và các sản phẩm còn lại trong ngày làm ngữ cảnh. Điều này cũng ảnh hưởng số mẫu huấn luyện 985.376 ở 2.5.1. Bản md đã sửa đúng. | Dán lại câu của bản md 2.4.2. |
+| 6 | **2.2 (ảnh)** "gói ảnh… **72.811** ảnh" so với **2.4.4** "**105.100** sản phẩm có ảnh, 442 thiếu" | Đọc như mâu thuẫn. Cả hai đều đúng nhưng nói về hai thứ: 72.811 là gói ảnh rút gọn 512 px (`active_only`) dùng cho cửa hàng web; 105.100 là ảnh dùng để tạo embedding (bảng kê `embedding_manifest.json`). Bản md 2.4.4 đã có câu giải thích. | Thêm câu giải thích của bản md vào 2.4.4. |
+| 7 | **2.3 Bước 4** "Dữ liệu của tuần này được giữ kín hoàn toàn, không tham gia vào **bất kỳ khâu tinh chỉnh** siêu tham số nào" và **2.5.1** "chỉ số… trên cửa sổ kiểm thử, không dùng để chọn gì" | Đúng với **tham số** (ba tham số luật phục vụ, số epoch chọn trên valid/selection). Nhưng `hm/docs/03_experiments_and_results.md` mục 13 ghi một số **quyết định thiết kế** (trộn độ bán chạy, kênh cold, chèn vị trí) được đưa ra sau khi xem chẩn đoán trên cả valid và test. Nói "kín hoàn toàn" quá mạnh so với chính phần hạn chế của dự án; hội đồng đọc hạn chế sẽ thấy lệch. | Đổi thành: tham số được chọn trên valid; test không dùng để chọn tham số; một số quyết định thiết kế có tham khảo chẩn đoán trên cả valid và test (nêu ở hạn chế). |
+| 8 | **1.3.1 User Tower**: "kỹ thuật nhúng vị trí được cộng vào vector nhúng… trước khi đi qua các lớp biến đổi phi tuyến tính (**MLP**)" | Tower của đề tài **không** có nhúng vị trí và **không** có MLP sau tổng hợp: vector khách = trung bình có trọng số theo độ mới rồi chuẩn hóa (2.5.1). Phần 1.3.1 mô tả mô hình tuần tự tổng quát (SASRec) mà đề tài không dùng. | Thêm một câu nối ở cuối 1.3.1: "Đồ án dùng bộ tổng hợp đơn giản hơn (trung bình có trọng số theo độ mới), lý do ở 2.5.1." |
+
+## 2. Nên cập nhật (không sai, nhưng lỗi thời so với hệ thống và kết quả mới)
+
+| # | Vị trí | Nội dung | Gợi ý |
+|---|---|---|---|
+| 9 | **2.3, "Hiểu yêu cầu"** | Viết như bộ điều phối theo luật ("xác định ý định tìm kiếm, gợi ý, lọc lại, giải thích, so sánh"). Hệ thống hiện chạy bằng **tác tử ReAct**: mô hình ngôn ngữ tự chọn công cụ (tìm kiếm, gợi ý, tương tự, so sánh, giải thích, phản hồi); bộ luật chỉ là phương án dự phòng khi không có mô hình ngôn ngữ hoặc khi bấm nút nhanh (`hm/docs/08_react_agent.md`). | Sửa 2–3 câu. |
+| 10 | **2.3, "Ghi nhớ phản hồi"** | Chỉ nêu sự kiện thích/không thích có trọng số giảm dần. Còn thiếu: **ghi chú văn bản ngắn về sở thích** mà tác tử tự lưu, và việc **cùng bộ nhớ này nay được dùng cho khối "Dành cho bạn" ở trang chủ** (sản phẩm thích được coi như đã vào giỏ, sản phẩm không thích bị loại). Phần nêu còn lại (thích → đầu vào User Tower và bộ xếp hạng; không thích → loại; sản phẩm tương tự bị giảm điểm) vẫn đúng. | Thêm 2 câu (`hm/docs/07_preference_memory.md`). |
+| 11 | **2.5.1** "Mã nguồn có thể chạy ở bốn chế độ… **để so sánh sau**" | Phân tích đóng góp của ID/text/ảnh nay đã có (tắt từng nguồn lúc suy luận, embedding mã hóa gì, cold-start; E16, E17). Chưa có: huấn luyện lại tower riêng từng nguồn. | Đổi thành: đã đo ở chương 3 bằng ba phép đo không huấn luyện lại; chưa huấn luyện lại tower riêng từng nguồn. |
+| 12 | **2.5.1** đoạn "cổng" và đoạn ID-dropout | Có thể bổ sung bằng chứng đã đo: sau huấn luyện, cổng ID giảm từ 0,119 xuống **0,066** và cổng ảnh tăng từ 0,5 lên **0,90**; bỏ thành phần ID làm HitRate@100 của sản phẩm chưa từng bán tăng từ 0,02 lên 0,10–0,12 (E16). Củng cố lý do dùng ID-dropout. | Tùy chọn, 2–3 câu. |
+| 13 | **Mở đầu, "3. Nội dung chính"** "…tại các ngưỡng Top-10, Top-50 và Top-100" | H&M đo ở **@12**, @50, @100. | Sửa thành Top-12. |
+| 14 | **Mở đầu, "1. Lý do…"** "mạng reranker tiến hành tinh chỉnh…" | LightGBM không phải mạng nơ-ron. | Đổi "mạng reranker" thành "bộ xếp hạng lại". |
+
+## 3. Quyết định cần chốt (ảnh hưởng mục 2, 3 và các phần chưa viết)
+**D. Mô hình xếp hạng chính: LightGBM hay MLP.** Số liệu hiện tại: MLP hơn LightGBM ở HitRate@12 (+0,011; CI95 [+0,004; +0,018]) và ở sản phẩm cold, nhưng không hơn ở negative sampling theo độ phổ biến (E15, E17). Mở đầu (mục 4) và 2.1–2.3 hiện đều nói LightGBM; nếu chọn MLP thì các chỗ này cùng số trong Mở đầu phải đổi. Nếu chọn LightGBM, không cần sửa gì thêm ngoài mục 1–2. Lưu ý khi viết: việc chọn mô hình nên dựa trên tiêu chí đặt trước và/hoặc số valid, tránh chọn chỉ vì số test cao hơn.
+
+## 4. Đã kiểm tra và **đúng** (không cần sửa)
+* **Mở đầu, mục 4:** 2.799 khách test; Candidate Recall 43,4%; HitRate@12 12,75%; HitRate@100 36,51%; baseline bán chạy 7 ngày 7,57%; chênh 5,18 điểm, CI95 [3,68; 6,61]; 72.811 sản phẩm trên cửa hàng (khớp E12 và `reranker_metrics.json`).
+* **2.2 bảng dữ liệu:** 1.273.677 lượt mua; huấn luyện 1.242.735 / 50.000 khách / 71.357 sản phẩm; chọn mô hình 10.452 / 3.063 / 4.569; kiểm định 10.690 / 3.030 / 4.505; kiểm thử 9.800 / 2.799 / 4.200; trung bình 24,85 và trung vị 14 lượt mua; mọi khách test đều có lịch sử train. Tính lại từ parquet: **khớp từng số**.
+* **2.4:** 0 giá trị thiếu ở các trường giao dịch; mô tả sản phẩm thiếu 416/105.542 (0,39%); 112.643 dòng trùng hoàn toàn ở tập train; 105.100 sản phẩm có ảnh, 442 thiếu; thứ tự ghép văn bản (tên, loại, nhóm, màu, bộ phận, mô tả) đúng với notebook 01.
+* **2.5.1–2.5.2:** 128 chiều; 30 sản phẩm lịch sử; 128 mẫu nhiễu; nhiệt độ 0,07; AdamW, lô 512, tối đa 8 epoch, chọn epoch 7; ID-dropout 0,3; luật phục vụ 0,1 và 0,2; hạt giống 20260922; 985.376 mẫu huấn luyện; bảy nguồn ứng viên 500/200/100/100/200/100/100 (≈ 1.000 sau khi bỏ trùng); kênh cold chọn trong 33.013 sản phẩm chưa bán, 611 khách, ngẫu nhiên ≈ 0,005, độ giống 0,038, prior 0,038, cả hai 0,092.
+* **1.5 (đánh giá):** HitRate/Recall/NDCG/MAP @K, xếp hạng toàn danh mục 105.542, cho phép đề xuất lại sản phẩm đã mua, đọc kèm baseline, negative sampling chỉ là phân tích phụ (khớp cách trình bày ở E13/E17).
+* **2.3, RAG:** mốc thống kê bán hàng demo 16/09/2020; kiểm tra mã trích dẫn và số tiền trước khi trả lời; chatbot không huấn luyện lại mô hình gợi ý; hồ sơ sở thích có trọng số giảm dần theo thời gian.
+
+## 5. Ghi nhận cho các phần chưa viết (không tính trong lần rà này)
+* Bản Word 2.4 là **bản cũ và ngắn hơn** bản md; bản md đã sửa đúng các dòng 5 và 6 ở mục 1 (và có thêm chú thích giá chuẩn hóa, bảng trùng lặp, kiểm tra chất lượng embedding). Nên thay Word 2.4 bằng bản md.
+* 2.5.3 trở đi: khi viết cần dùng bộ 17 đặc trưng (7 cờ nguồn thừa, E14) và kết quả so sánh kiến trúc (E15, E17); lý do "chọn cây thay mạng nơ-ron" trong bản md 2.5.3 sẽ không còn đúng nếu chọn MLP.
+* Chương 3, Kết luận và 2.6–2.8: số liệu/ý còn là Amazon hoặc dàn ý; nguồn thay thế nằm ở `hm/docs/09_tong_hop_de_viet_bao_cao.md`.
+* Khai báo sử dụng AI cần nêu đúng các công cụ đã dùng, kể cả Claude Code. Tài liệu tham khảo còn mục mẫu của template. Mã sinh viên không nhất quán giữa các file (2121050201 và 2221050201).

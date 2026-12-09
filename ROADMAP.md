@@ -158,7 +158,8 @@ Chạy thực nghiệm tổng thể để viết báo cáo khoa học phục v�
     *   [x] Giao thức đánh giá full-ranking + sampled 1+99 + bootstrap ghép cặp; kết quả test: HitRate@12 = 0,128, HitRate@100 = 0,365 (baseline mạnh nhất "bán chạy tuần trước": 0,076 / 0,253).
     *   [x] Bộ tài liệu chuẩn hoá `hm/docs/` và bản ghi kết quả gốc `hm/docs/results/`.
 *   **Còn lại (ưu tiên):**
-    *   [ ] **Ablation modality** `HM_MODALITY = id/text/image/multimodal` (câu hỏi nghiên cứu cốt lõi, chưa chạy) và cold-start theo modality.
+    *   [x] **Đóng góp của ID/text/ảnh** bằng phân tích không huấn luyện lại: tắt từng nguồn lúc suy luận, embedding mã hoá gì, cold-start theo modality (`hm/docs/03_experiments_and_results.md` E16, 22/10/2026).
+    *   [ ] Huấn luyện lại tower riêng cho từng `HM_MODALITY = id/text/image` (bằng chứng nhân quả; script `hm/scripts/run_modality_ablation.py` đã sẵn).
     *   [ ] Nhiều seed; CI ghép cặp cho reranker so với tower + luật phục vụ.
     *   [ ] Port suy luận H&M vào `hm/src/datn/` (thống kê item theo cutoff, luật phục vụ, `featurize`, LightGBM, kênh cold) kèm kiểm thử đơn vị.
     *   [ ] Quyết định D1–D6 (vai trò Amazon/H&M, RAG không có review trên H&M, dữ liệu web demo) — xem `hm/docs/05_thesis_plan.md`, mục 6.

@@ -1,0 +1,59 @@
+@startuml
+!include style.puml
+skinparam ParticipantPadding 12
+skinparam BoxPadding 6
+hide footbox
+autonumber "<b>0"
+
+actor "Khách" as K
+participant "Giao diện web" as W
+participant "Backend" as B
+database "PostgreSQL" as P
+participant "Dịch vụ RAG" as R
+participant "Mô hình\nngôn ngữ" as L
+database "Qdrant" as Q
+participant "Dịch vụ gợi ý" as G
+
+K -> W : Nhập tin nhắn (chữ hoặc ảnh)
+W -> B : POST /chat (kèm JWT)
+activate B
+B -> P : Đọc giỏ hoặc đơn gần nhất,\nsự kiện và ghi chú sở thích
+P --> B : Ngữ cảnh của khách
+B -> R : Tin nhắn + ngữ cảnh của khách
+activate R
+R -> R : Dựng hồ sơ gu
+
+loop tối đa 5 lần gọi mô hình
+  R -> L : Ngữ cảnh + hội thoại
+  L --> R : Thought + Action (gọi công cụ)
+  R -> Q : Tìm vector chữ/ảnh, lọc giá và màu
+  Q --> R : Danh sách ứng viên
+  opt khách có lịch sử hoặc món đã thích
+    R -> G : Xếp hạng theo lịch sử
+    G --> R : Thứ hạng của mô hình
+  end
+  R -> Q : Lấy đánh giá của các món đứng đầu
+  Q --> R : Đánh giá có mã trích dẫn
+  R -> L : Observation (sản phẩm, đánh giá)
+  L --> R : Final (câu trả lời)
+end
+
+R -> R : Kiểm chứng câu trả lời bằng mã
+alt câu trả lời không đạt
+  loop tối đa 2 lần
+    R -> L : Yêu cầu viết lại kèm danh sách lỗi
+    L --> R : Câu trả lời mới
+  end
+  opt vẫn không đạt
+    R -> R : Dùng câu trả lời mẫu
+  end
+end
+
+R --> B : Câu trả lời, sản phẩm,\nsự kiện và ghi chú mới
+deactivate R
+B -> P : Lưu sự kiện, ghi chú mới;\nđọc giá và tồn kho hiện tại
+P --> B
+B --> W : Câu trả lời + thẻ sản phẩm
+deactivate B
+W --> K : Hiển thị kết quả
+@enduml

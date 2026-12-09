@@ -1,0 +1,37 @@
+@startuml
+!include style.puml
+hide footbox
+autonumber "<b>0"
+
+actor "Khách" as K
+participant "Giao diện web" as W
+participant "Backend" as B
+database "PostgreSQL" as P
+
+K -> W : Bấm Đặt hàng (địa chỉ giao hàng)
+W -> B : POST /orders/checkout (kèm JWT)
+activate B
+B -> P : Mở giao dịch; đọc các dòng trong giỏ
+P --> B : Các dòng giỏ hàng
+alt giỏ rỗng
+  B --> W : 409
+else giỏ có hàng
+  B -> P : SELECT ... FOR UPDATE\n(khóa các sản phẩm trong giỏ)
+  P --> B : Sản phẩm đã khóa
+  note right of P
+    Giao dịch khác mua cùng sản phẩm
+    phải chờ đến khi giao dịch này kết thúc
+  end note
+  alt có sản phẩm ngừng bán hoặc không đủ tồn
+    B -> P : Hủy giao dịch (rollback)
+    B --> W : 409
+  else đủ hàng
+    B -> P : Tạo đơn PENDING và các dòng đơn\n(chụp lại tên, đơn giá)
+    B -> P : Trừ tồn kho; xóa các dòng giỏ
+    B -> P : Xác nhận giao dịch (commit)
+    B --> W : 201 + đơn hàng
+  end
+end
+deactivate B
+W --> K : Hiển thị kết quả đặt hàng
+@enduml

@@ -1,0 +1,36 @@
+# Package of the Amazon / Coveo comparison branch (`datn_legacy`). The H&M system lives in ../hm and does not import it.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datn-legacy"
+version = "0.1.0"
+description = "Resource-aware data pipeline for the DATN multimodal recommender (Amazon / Coveo, comparison baseline)"
+requires-python = ">=3.10"
+dependencies = [
+  "duckdb>=1.1,<2",
+  "polars>=1.20,<2",
+  "psutil>=5.9,<8",
+  "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "pytest-asyncio>=0.23"]
+vectordb = ["qdrant-client>=1.12,<1.13", "numpy>=1.26,<3"]
+recommenders = ["torch>=2.2,<3", "numpy>=1.26,<3"]
+coveo = ["torch>=2.2,<3", "numpy>=1.26,<3", "jupyter>=1.0,<2", "matplotlib>=3.8,<4"]
+
+[project.scripts]
+datn-data = "datn_legacy.data.cli:main"
+datn-balanced-data = "datn_legacy.data.balanced_cli:main"
+datn-user-tower = "datn_legacy.recommenders.user_tower.cli:main"
+datn-checkpoint = "datn_legacy.experiments.checkpoint:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datn_legacy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]

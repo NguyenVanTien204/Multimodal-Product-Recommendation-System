@@ -1,0 +1,757 @@
+<title>Sơ đồ thiết kế ShopSense</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: một trang tham chiếu, mỗi sơ đồ một khối có tiêu đề, một câu nói sơ đồ chứng minh điều gì, rồi hình.
+   Màu theo vai trò: xanh lá = cửa hàng, xanh dương = chatbot RAG, cam = hệ gợi ý, tím = chạy offline, xám = dữ liệu và hạ tầng. */
+:root {
+  --bg: #F3F5F8; --surface: #FFFFFF; --ink: #16202C; --ink-soft: #4B596B; --line: #D8DEE7; --line-strong: #9AA6B8;
+  --shop: #1B7A4D; --shop-bg: #E2F3EA; --rag: #2358C4; --rag-bg: #E5EDFC; --rec: #B04708; --rec-bg: #FCEADB;
+  --off: #6A3DB4; --off-bg: #EEE7F9; --data-bg: #EAEEF4; --dark: #16202C;
+  --font-display: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E141C; --surface: #161D28; --ink: #E5EBF3; --ink-soft: #A2AEC1; --line: #283243; --line-strong: #5A687E;
+    --shop: #62D49C; --shop-bg: #12301F; --rag: #86AEFF; --rag-bg: #162447; --rec: #F4A06A; --rec-bg: #35241A;
+    --off: #BDA2F2; --off-bg: #2A1F45; --data-bg: #1C2536; --dark: #E5EBF3; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E141C; --surface: #161D28; --ink: #E5EBF3; --ink-soft: #A2AEC1; --line: #283243; --line-strong: #5A687E;
+  --shop: #62D49C; --shop-bg: #12301F; --rag: #86AEFF; --rag-bg: #162447; --rec: #F4A06A; --rec-bg: #35241A;
+  --off: #BDA2F2; --off-bg: #2A1F45; --data-bg: #1C2536; --dark: #E5EBF3; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-block: 28px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 960px; margin-inline: auto; display: flex; flex-direction: column; gap: 44px; }
+h1, h2 { font-family: var(--font-display); line-height: 1.25; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 4.4vw, 40px); }
+h2 { font-size: 21px; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+header { display: flex; flex-direction: column; gap: 12px; }
+.lede { color: var(--ink-soft); max-width: 70ch; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.toc a { display: inline-block; font-size: 13.5px; color: var(--ink-soft); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; }
+.toc a:hover, .toc a:focus-visible { color: var(--ink); border-color: var(--line-strong); outline: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--ink-soft); }
+.legend i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid var(--line-strong); }
+.legend i.shop { background: var(--shop-bg); border-color: var(--shop); } .legend i.rag { background: var(--rag-bg); border-color: var(--rag); }
+.legend i.rec { background: var(--rec-bg); border-color: var(--rec); } .legend i.off { background: var(--off-bg); border-color: var(--off); }
+.legend i.data { background: var(--data-bg); } .legend i.ext { border-style: dashed; background: transparent; }
+section { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 16px; }
+.sub { color: var(--ink-soft); max-width: 78ch; font-size: 15.5px; }
+.sub b { color: var(--ink); font-weight: 600; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.scroll { overflow-x: auto; }
+svg.dia { display: block; width: 100%; height: auto; min-width: 640px; margin-inline: auto; }
+figcaption { font-size: 14.5px; color: var(--ink-soft); margin-top: 10px; max-width: 90ch; }
+figcaption code, .sub code { font-family: var(--font-mono); font-size: .9em; }
+footer { font-size: 14px; color: var(--ink-soft); max-width: 90ch; }
+
+/* thành phần của SVG */
+.bg { fill: var(--surface); }
+.nd { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.nd-shop { stroke: var(--shop); } .nd-rag { stroke: var(--rag); } .nd-rec { stroke: var(--rec); } .nd-off { stroke: var(--off); }
+.nd-data { fill: var(--data-bg); } .nd-dash { stroke-dasharray: 6 4; }
+.bd { stroke-width: 1.2; stroke-opacity: .55; }
+.bd-shop { fill: var(--shop-bg); stroke: var(--shop); } .bd-rag { fill: var(--rag-bg); stroke: var(--rag); }
+.bd-rec { fill: var(--rec-bg); stroke: var(--rec); } .bd-off { fill: var(--off-bg); stroke: var(--off); } .bd-data { fill: var(--data-bg); stroke: var(--line-strong); }
+.bd-n { fill: none; stroke: var(--line-strong); stroke-dasharray: 6 4; stroke-opacity: 1; }
+.t1 { font: 600 13.5px var(--font-display); fill: var(--ink); }
+.t2 { font: 400 12px var(--font-body); fill: var(--ink-soft); }
+.tc { text-anchor: middle; }
+.tm { font: 500 11px var(--font-mono); fill: var(--ink-soft); }
+.mono { font-family: var(--font-mono); font-size: 12.5px; }
+.tl { font: 400 11.5px var(--font-body); fill: var(--ink-soft); }
+.lbl { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.tb { font: 700 13px var(--font-display); }
+.tb-shop { fill: var(--shop); } .tb-rag { fill: var(--rag); } .tb-rec { fill: var(--rec); } .tb-off { fill: var(--off); } .tb-data { fill: var(--ink-soft); } .tb-n { fill: var(--ink-soft); }
+.ar { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; }
+.ar-rag { stroke: var(--rag); } .ar-rec { stroke: var(--rec); } .ar-shop { stroke: var(--shop); } .ar-off { stroke: var(--off); }
+.dash { stroke-dasharray: 6 4; }
+.mk-ink { fill: var(--ink-soft); } .mk-rag { fill: var(--rag); } .mk-rec { fill: var(--rec); } .mk-shop { fill: var(--shop); } .mk-off { fill: var(--off); }
+.life { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 5; }
+.frame { fill: var(--rag-bg); fill-opacity: .35; stroke: var(--rag); stroke-width: 1.2; }
+.frame-tag { fill: var(--rag); }
+.frame-txt { font: 700 11px var(--font-mono); fill: #fff; }
+.frame-lbl { font: 500 11.5px var(--font-body); fill: var(--rag); }
+.numc { fill: var(--dark); } .numt { font: 700 10px var(--font-body); fill: var(--surface); text-anchor: middle; }
+.note { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-ink" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ah-rag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-rag" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ah-rec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-rec" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ah-shop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-shop" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ah-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-off" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+</svg>
+
+<div class="page">
+<header>
+  <p class="eyebrow">Đồ án tốt nghiệp · mục 2.3 Thiết kế hệ thống · đối chiếu với mã nguồn 22/10/2026</p>
+  <h1>Sơ đồ thiết kế ShopSense</h1>
+  <p class="lede">Bản vẽ lại các sơ đồ đã lỗi thời sau ba thay đổi: bộ xếp hạng MLP, tác tử ReAct điều khiển chatbot, và bộ nhớ gu dùng chung cho chat lẫn trang chủ. Mỗi hình trả lời một câu hỏi cụ thể về hệ thống.</p>
+  <ul class="toc" id="toc"></ul>
+  <div class="legend" aria-label="Chú giải màu">
+    <span><i class="shop"></i>Cửa hàng</span><span><i class="rag"></i>Chatbot RAG</span><span><i class="rec"></i>Hệ gợi ý</span>
+    <span><i class="off"></i>Chạy offline</span><span><i class="data"></i>Dữ liệu, hạ tầng</span><span><i class="ext"></i>Hệ ngoài</span>
+  </div>
+</header>
+
+<section id="s1"><h2>1 · Các dịch vụ và đường gọi giữa chúng</h2>
+  <p class="sub">Ai gọi ai, qua cổng nào, mang theo dữ liệu gì. Backend là điểm vào duy nhất của trình duyệt và là nơi duy nhất nối hai dịch vụ AI với cơ sở dữ liệu.</p>
+  <figure><div class="scroll"><svg class="dia" id="d1" data-name="kien_truc_dich_vu" role="img" aria-label="Sơ đồ các dịch vụ: trình duyệt, Caddy, web, backend, RAG, recommender, Qdrant, PostgreSQL và các đường gọi"></svg></div>
+  <figcaption>Backend gọi dịch vụ gợi ý trực tiếp (cho trang chủ, kèm sự kiện sở thích) và gọi dịch vụ RAG (cho chat). Dịch vụ RAG cũng gọi dịch vụ gợi ý, nhưng chỉ gửi lịch sử đã trộn. Hai dịch vụ AI không gọi ngược về backend.</figcaption></figure></section>
+
+<section id="s2"><h2>2 · Các thành phần của backend</h2>
+  <p class="sub">Backend chia theo ngữ cảnh nghiệp vụ; mũi tên chỉ gói nào dùng gói nào. Hai gói <b>chat</b> và <b>recommendations</b> là chỗ duy nhất gọi dịch vụ AI.</p>
+  <figure><div class="scroll"><svg class="dia" id="d14" data-name="thanh_phan_backend" role="img" aria-label="Các gói của backend và quan hệ phụ thuộc"></svg></div>
+  <figcaption>Gói <code>core</code> (cấu hình, kết nối cơ sở dữ liệu, bảo mật) được mọi gói dùng nên không vẽ mũi tên.</figcaption></figure></section>
+
+<section id="s3"><h2>3 · Hệ gợi ý: từ lịch sử mua đến Top-K</h2>
+  <p class="sub">Bảy nguồn ứng viên được gộp rồi bộ xếp hạng MLP chấm lại; thống kê bán hàng tính sẵn nuôi cả khâu chọn nguồn lẫn các đặc trưng.</p>
+  <figure><div class="scroll"><svg class="dia" id="d3" data-name="pipeline_he_goi_y" role="img" aria-label="Pipeline hệ gợi ý: bảy nguồn ứng viên, hợp nhất, 17 đặc trưng, MLP, sắp xếp và lọc"></svg></div>
+  <figcaption>Số bên phải mỗi ô là số món tối đa lấy từ nguồn. Cộng lại tối đa 1.300 món, sau khi bỏ trùng còn khoảng 1.000 mỗi khách. Chèn món chưa từng bán là tùy chọn và mặc định tắt.</figcaption></figure></section>
+
+<section id="s4"><h2>4 · Bên trong dịch vụ RAG</h2>
+  <p class="sub">Năm lớp, mỗi lớp chỉ gọi lớp ngay dưới. Ở lớp điều phối có hai đường: tác tử ReAct (mặc định) và bộ luật (dự phòng); cả hai cùng gọi các hành động ở lớp 3.</p>
+  <figure><div class="scroll"><svg class="dia" id="d2" data-name="cac_lop_cua_rag" role="img" aria-label="Năm lớp của dịch vụ RAG với hai đường điều phối ReAct và luật"></svg></div>
+  <figcaption>Gói <code>agent/react/</code> là phần mới nhất: <code>tools.py</code> bọc các hành động ở lớp 3 thành công cụ, trả về kết quả cho mô hình đọc thay vì tự viết câu trả lời.</figcaption></figure></section>
+
+<section id="s5"><h2>5 · Các lớp chính của tầng hội thoại</h2>
+  <p class="sub">Cấu trúc tĩnh của harness: vòng lặp, công cụ, phiên, hồ sơ sở thích và các dịch vụ mà tác tử dựa vào.</p>
+  <figure><div class="scroll"><svg class="dia" id="d4" data-name="so_do_lop_chatbot" role="img" aria-label="Sơ đồ lớp của tầng hội thoại"></svg></div>
+  <figcaption>Phần lớn là dữ liệu thuần (<code>SearchFilters</code>, <code>PreferenceEvent</code>, <code>Session</code>), nên kiểm thử không cần Qdrant hay mô hình ngôn ngữ.</figcaption></figure></section>
+
+<section id="s6"><h2>6 · Một lượt chat theo vòng lặp agentic</h2>
+  <p class="sub">Mô hình ngôn ngữ được gọi ít nhất hai lần mỗi lượt: một lần để chọn công cụ, một lần để trả lời. Câu trả lời chỉ đến khách sau khi qua kiểm chứng bằng mã.</p>
+  <figure><div class="scroll"><svg class="dia" id="d5" data-name="tuan_tu_mot_luot_chat" role="img" aria-label="Sơ đồ tuần tự một lượt chat: web, backend, RAG, mô hình ngôn ngữ, Qdrant, dịch vụ gợi ý"></svg></div>
+  <figcaption>Với khách vãng lai, bước 2 chỉ đọc không có gì, không có lịch sử nên không có lời gọi dịch vụ gợi ý. Bước 21 đọc lại giá và tồn kho từ PostgreSQL để chatbot không hiển thị giá cũ.</figcaption></figure></section>
+
+<section id="s7"><h2>7 · Chọn đường xử lý cho mỗi yêu cầu</h2>
+  <p class="sub">Đường ReAct chạy khi có mô hình ngôn ngữ và yêu cầu là tin nhắn hoặc ảnh. Mọi chỗ ReAct thất bại đều rơi về bộ luật cho đúng lượt đó.</p>
+  <figure><div class="scroll"><svg class="dia" id="d9" data-name="chon_duong_xu_ly" role="img" aria-label="Lưu đồ chọn giữa đường ReAct và đường luật"></svg></div>
+  <figcaption>Phản hồi luôn mang <code>meta.agent</code> là <code>react</code>, <code>rules</code> hoặc <code>rules_fallback</code>, nên đo được tỉ lệ lượt phải dùng đường dự phòng.</figcaption></figure></section>
+
+<section id="s8"><h2>8 · Kiểm chứng câu trả lời của mô hình</h2>
+  <p class="sub">Câu cuối của mô hình bị kiểm tra bằng mã. Khách chỉ nhận một trong hai: câu đã qua kiểm tra, hoặc câu mẫu dựng thẳng từ dữ liệu.</p>
+  <figure><div class="scroll"><svg class="dia" id="d8" data-name="kiem_chung_cau_tra_loi" role="img" aria-label="Lưu đồ kiểm chứng câu trả lời: kiểm tra, viết lại tối đa hai lần, rồi dùng câu mẫu"></svg></div>
+  <figcaption>Đường luật (<code>AnswerGenerator</code>) chỉ thử lại một lần với nhiệt độ 0 rồi dùng câu mẫu. Đường ReAct thử lại tối đa hai lần và có thêm bước kiểm tra mã trích dẫn khớp tên sản phẩm.</figcaption></figure></section>
+
+<section id="s9"><h2>9 · Bộ nhớ gu: ghi ở đâu, đọc ở đâu</h2>
+  <p class="sub">Sự kiện và ghi chú nằm lâu dài ở PostgreSQL; hai dịch vụ AI chỉ đọc chúng và quyết định việc cần làm. Phiên RAM chỉ giữ ngữ cảnh một cuộc trò chuyện.</p>
+  <figure><div class="scroll"><svg class="dia" id="d11" data-name="bo_nho_gu" role="img" aria-label="Luồng dữ liệu của bộ nhớ gu giữa giao diện, chat, PostgreSQL, RAG, dịch vụ gợi ý và phiên RAM"></svg></div>
+  <figcaption>Khách đăng nhập xem và xóa được từng sự kiện hoặc ghi chú qua <code>/me/preferences</code>. Sự kiện tự hết hạn khỏi hồ sơ sau 90 ngày.</figcaption></figure></section>
+
+<section id="s10"><h2>10 · Chatbot và hệ gợi ý phối hợp thế nào</h2>
+  <p class="sub">Hai đường cùng dùng bộ nhớ gu để gọi một dịch vụ gợi ý, nhưng khác nhau ở chỗ <b>ai dựng hồ sơ gu</b> và <b>mô hình giữ vai trò gì</b>.</p>
+  <figure><div class="scroll"><svg class="dia" id="d6" data-name="phoi_hop_chatbot_goi_y" role="img" aria-label="So sánh hai đường dùng bộ nhớ gu: đường chat và đường Dành cho bạn"></svg></div>
+  <figcaption>Cả hai làn chạy cùng một lớp <code>PreferenceProfile</code>, nên trọng số, nửa đời 30 ngày và ngưỡng ±0,25 luôn giống nhau. Khi dịch vụ gợi ý lỗi, chat bỏ phần cộng điểm còn trang chủ lấy mỗi danh mục một sản phẩm.</figcaption></figure></section>
+
+<section id="s11"><h2>11 · Trang chủ “Dành cho bạn”</h2>
+  <p class="sub">Từ 22/10, trang chủ đọc cùng bộ nhớ gu với chat: món đã thích tính như đã vào giỏ, món không thích không bao giờ xuất hiện.</p>
+  <figure><div class="scroll"><svg class="dia" id="d7" data-name="tuan_tu_danh_cho_ban" role="img" aria-label="Sơ đồ tuần tự luồng Dành cho bạn"></svg></div>
+  <figcaption>Khách vãng lai vẫn gọi dịch vụ gợi ý với lịch sử rỗng và nhận danh sách bán chạy 7 ngày. Danh sách được bổ sung mỗi danh mục một sản phẩm khi mô hình trả thiếu.</figcaption></figure></section>
+
+<section id="s12"><h2>12 · Cơ sở dữ liệu nghiệp vụ</h2>
+  <p class="sub">Chín bảng thuộc bốn nhóm: định danh, danh mục, mua hàng, sở thích.</p>
+  <figure><div class="scroll"><svg class="dia" id="d15" data-name="erd_postgres" role="img" aria-label="Sơ đồ quan hệ thực thể của cơ sở dữ liệu PostgreSQL"></svg></div>
+  <figcaption><code>products.id</code> bằng vị trí hàng trong <code>items.parquet</code> cộng 1, nên PostgreSQL, Qdrant và mô hình gợi ý dùng chung một khóa. <code>order_items</code> chụp lại tên và giá lúc đặt.</figcaption></figure></section>
+
+<section id="s13"><h2>13 · Dữ liệu đi vào hệ thống</h2>
+  <p class="sub">Phần huấn luyện chạy offline trên Kaggle và chỉ giao cho máy chủ một thư mục tệp; phần dựng cửa hàng là bốn lệnh chạy một lần trên máy ảo.</p>
+  <figure><div class="scroll"><svg class="dia" id="d16" data-name="chuoi_dung_du_lieu" role="img" aria-label="Chuỗi notebook Kaggle tạo gói phục vụ và bốn lệnh dựng cửa hàng trên máy ảo"></svg></div>
+  <figcaption>Thứ tự bốn lệnh không đổi được: lệnh 3 cần PostgreSQL đã nạp, lệnh 4 cần <code>hm_products</code> đã có. Mọi đánh giá mượn đều mang cờ <code>is_mock</code> và nguồn gốc.</figcaption></figure></section>
+
+<section id="s14"><h2>14 · Sơ đồ triển khai</h2>
+  <p class="sub">Một máy ảo Azure chạy toàn bộ bằng Docker Compose. Chỉ cổng 80 và 443 (Caddy) và cổng SSH (giới hạn theo IP) mở ra Internet.</p>
+  <figure><div class="scroll"><svg class="dia" id="d12" data-name="so_do_trien_khai" role="img" aria-label="Sơ đồ triển khai: máy phát triển, Kaggle, khách hàng và máy ảo Azure với các container"></svg></div>
+  <figcaption>Hai container AI nằm trong profile <code>ai</code> của Compose nên máy nhỏ vẫn chạy được cửa hàng khi không bật chúng. Tổng các mức giới hạn bộ nhớ lớn hơn RAM của máy ảo: đó là trần của từng container, không phải mức giữ trước. RAG gọi ra ngoài tới nhà cung cấp mô hình ngôn ngữ (khóa trong <code>.env</code>) và Hugging Face (lần đầu tải Jina CLIP v2).</figcaption></figure></section>
+
+<section id="s15"><h2>15 · Xác thực và phân quyền</h2>
+  <p class="sub">Mật khẩu băm bcrypt, mã JWT sống 60 phút, ba hàm phụ thuộc kiểm quyền. Trình duyệt chỉ nói chuyện với một nguồn gốc nhờ bộ chuyển tiếp <code>/api/*</code>.</p>
+  <figure><div class="scroll"><svg class="dia" id="d13" data-name="tuan_tu_xac_thuc" role="img" aria-label="Sơ đồ tuần tự đăng nhập, gọi API có mã JWT và từ chối quyền quản trị"></svg></div>
+  <figcaption>Điểm cuối cá nhân hóa như gợi ý và chat dùng <code>optional_user</code>: có mã thì kèm giỏ, đơn và gu; không có mã vẫn phục vụ như khách vãng lai.</figcaption></figure></section>
+
+<footer>Nguồn: <code>hm/src/datn</code>, <code>hm/apps</code>, <code>docker-compose.yml</code>, <code>hm/deploy/azure</code>. Số liệu đo (độ trễ, bộ nhớ) lấy từ <code>hm/docs</code> và chưa đo lại.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function E(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function tw(s) { return s.length * 6.4; }
+
+  function Dia(id, W, H) {
+    var svg = document.getElementById(id);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("data-w", W);
+    E("rect", { x: 0, y: 0, width: W, height: H, "class": "bg", id: id + "-bg" }, svg);
+    var g = E("g", {}, svg);
+    var A = { svg: svg, g: g, W: W };
+    A.size = function (h) { svg.setAttribute("viewBox", "0 0 " + W + " " + h); svg.querySelector("#" + id + "-bg").setAttribute("height", h); };
+    A.band = function (x, y, w, h, title, k) {
+      E("rect", { x: x, y: y, width: w, height: h, rx: 12, "class": "bd bd-" + k }, g);
+      if (title) E("text", { x: x + 14, y: y + 20, "class": "tb tb-" + k }, g, title);
+    };
+    A.box = function (x, y, w, h, title, lines, k, o) {
+      o = o || {};
+      E("rect", { x: x, y: y, width: w, height: h, rx: 8, "class": "nd nd-" + (k || "n") + (o.dash ? " nd-dash" : "") }, g);
+      E("text", { x: x + 12, y: y + 20, "class": o.mono ? "t1 mono" : "t1" }, g, title);
+      (lines || []).forEach(function (l, i) { E("text", { x: x + 12, y: y + 38 + i * 15, "class": "t2" }, g, l); });
+      if (o.tag) E("text", { x: x + w - 10, y: y + 20, "class": "tm", "text-anchor": "end" }, g, o.tag);
+    };
+    A.cbox = function (x, y, w, h, title, lines, k, o) {
+      o = o || {};
+      E("rect", { x: x, y: y, width: w, height: h, rx: 10, "class": "nd nd-" + (k || "n") + (o.dash ? " nd-dash" : "") }, g);
+      var n = (lines || []).length, t0 = y + h / 2 - (n * 15) / 2 + 4;
+      E("text", { x: x + w / 2, y: t0, "class": "t1 tc" }, g, title);
+      (lines || []).forEach(function (l, i) { E("text", { x: x + w / 2, y: t0 + 16 + i * 15, "class": "t2 tc" }, g, l); });
+    };
+    A.dm = function (cx, cy, w, h, lines, k) {
+      E("polygon", { points: [cx, cy - h / 2, cx + w / 2, cy, cx, cy + h / 2, cx - w / 2, cy].join(" "), "class": "nd nd-" + (k || "n") }, g);
+      var n = lines.length, t0 = cy - (n * 15) / 2 + 11;
+      lines.forEach(function (l, i) { E("text", { x: cx, y: t0 + i * 15, "class": "t2 tc", style: "fill:var(--ink)" }, g, l); });
+    };
+    A.t = function (x, y, s, anchor, cls) {
+      E("text", { x: x, y: y, "class": (cls || "tl") + " lbl", "text-anchor": anchor || "start" }, g, s);
+    };
+    A.ar = function (pts, o) {
+      o = o || {};
+      var d = pts.map(function (p, i) { return (i ? "L" : "M") + p[0] + " " + p[1]; }).join(" ");
+      var k = o.k || "ink";
+      var attrs = { d: d, "class": "ar" + (o.k && o.k !== "ink" ? " ar-" + o.k : "") + (o.dash ? " dash" : ""), "marker-end": "url(#ah-" + k + ")" };
+      if (o.both) attrs["marker-start"] = "url(#ah-" + k + ")";
+      if (o.nohead) delete attrs["marker-end"];
+      E("path", attrs, g);
+      if (o.l) A.t(o.l[0], o.l[1], o.l[2], o.l[3]);
+      if (o.l2) A.t(o.l2[0], o.l2[1], o.l2[2], o.l2[3]);
+    };
+    return A;
+  }
+
+  /* ---------- sơ đồ tuần tự ---------- */
+  function Seq(id, W, parts, steps, opt) {
+    opt = opt || {};
+    var D = Dia(id, W, 200), n = parts.length, m = opt.m || 70;
+    var xs = parts.map(function (_, i) { return m + (W - 2 * m) * i / (n - 1); });
+    var hw = Math.min(opt.hw || 122, (W - 2 * m) / (n - 1) - 12);
+    var gF = E("g", {}, D.svg), gL = E("g", {}, D.svg), gM = E("g", {}, D.svg);
+    function px(p) { for (var i = 0; i < n; i++) if (parts[i].id === p) return xs[i]; return 0; }
+    var y = 98, num = 0, stack = [], dividers = [];
+    function circ(x, yy) { num++; E("circle", { cx: x, cy: yy, r: 9, "class": "numc" }, gM); E("text", { x: x, y: yy + 3.5, "class": "numt" }, gM, String(num)); }
+    steps.forEach(function (s) {
+      if (s.m) {
+        var x1 = px(s.m[0]), x2 = px(s.m[1]), ys = y;
+        var dir = x2 >= x1 ? 1 : -1;
+        E("line", { x1: x1 + dir * 14, y1: ys, x2: x2, y2: ys, "class": "ar" + (s.dash ? " dash" : ""), "marker-end": "url(#ah-ink)" }, gM);
+        E("text", { x: (x1 + x2) / 2 + dir * 6, y: ys - 13, "class": "tl lbl", "text-anchor": "middle" }, gM, s.m[2]);
+        if (s.num !== false) circ(x1 + dir * 14 - dir * 0, ys);
+        y += s.h || 36;
+      } else if (s.n) {
+        var lines = Array.isArray(s.n[1]) ? s.n[1] : [s.n[1]];
+        var wmax = 0; lines.forEach(function (l) { wmax = Math.max(wmax, tw(l)); });
+        var bw = wmax + 22, bh = 12 + lines.length * 15, cx = px(s.n[0]) + (s.dx || 0);
+        if (s.al === "l") cx = px(s.n[0]) - 16 + bw / 2; else if (s.al === "r") cx = px(s.n[0]) + 16 - bw / 2; else if (s.x) cx = s.x;
+        E("rect", { x: cx - bw / 2, y: y - 14, width: bw, height: bh, rx: 6, "class": "note" }, gM);
+        lines.forEach(function (l, i) { E("text", { x: cx, y: y + 1 + i * 15, "class": "t2 tc" }, gM, l); });
+        if (s.num !== false) circ(cx - bw / 2 - 14, y - 14 + bh / 2);
+        y += bh + 14 + (s.pad || 0);
+      } else if (s.open) {
+        stack.push({ y0: y - 10, kind: s.open, label: s.label || "", span: s.span, els: [] });
+        y += 30;
+      } else if (s.els) {
+        var f = stack[stack.length - 1];
+        f.els.push({ y: y - 4, label: s.els });
+        y += 40;
+      } else if (s.close) {
+        var f2 = stack.pop();
+        var dep = stack.length, a = px(f2.span[0]) - hw / 2 - 8 + dep * 8, b = px(f2.span[1]) + hw / 2 + 8 - dep * 8;
+        var y1 = y - 2;
+        E("rect", { x: a, y: f2.y0, width: b - a, height: y1 - f2.y0, rx: 6, "class": "frame" }, gF);
+        var tagw = f2.kind.length * 7.5 + 14;
+        E("rect", { x: a, y: f2.y0, width: tagw, height: 18, rx: 4, "class": "frame-tag" }, gF);
+        E("text", { x: a + 7, y: f2.y0 + 13, "class": "frame-txt" }, gF, f2.kind);
+        E("text", { x: a + tagw + 8, y: f2.y0 + 13.5, "class": "frame-lbl" }, gF, f2.label);
+        f2.els.forEach(function (e) {
+          E("line", { x1: a, y1: e.y, x2: b, y2: e.y, stroke: "var(--rag)", "stroke-width": 1.2, "stroke-dasharray": "6 4" }, gF);
+          E("text", { x: a + 8, y: e.y + 14, "class": "frame-lbl" }, gF, e.label);
+        });
+        y += 22;
+      } else if (s.gap) { y += s.gap; }
+    });
+    var H = y + 16;
+    parts.forEach(function (p, i) {
+      E("line", { x1: xs[i], y1: 62, x2: xs[i], y2: H - 14, "class": "life" }, gL);
+      E("rect", { x: xs[i] - hw / 2, y: 14, width: hw, height: 46, rx: 8, "class": "nd nd-" + (p.k || "n") }, gL);
+      E("text", { x: xs[i], y: 34, "class": "t1 tc" }, gL, p.t);
+      if (p.s) E("text", { x: xs[i], y: 50, "class": "t2 tc" }, gL, p.s);
+    });
+    D.size(H);
+    return D;
+  }
+
+  /* ---------- 1 · kiến trúc dịch vụ ---------- */
+  (function () {
+    var D = Dia("d1", 860, 620);
+    D.cbox(20, 24, 150, 84, "Trình duyệt", ["JWT ở localStorage"], "n");
+    D.cbox(215, 24, 170, 84, "Caddy", ["HTTPS 80/443", "Let's Encrypt"], "shop");
+    D.cbox(430, 24, 170, 84, "Web · Next.js", ["cửa hàng + khung chat", "route /api/*"], "shop");
+    D.ar([[170, 66], [215, 66]], { k: "shop", l: [192, 56, "HTTPS", "middle"] });
+    D.ar([[385, 66], [430, 66]], { k: "shop", l: [407, 56, "proxy", "middle"] });
+    D.cbox(585, 170, 255, 84, "Backend · FastAPI :8000", ["auth, catalog, giỏ, đơn, sở thích", "cổng chat, không import mã AI"], "shop");
+    D.ar([[595, 108], [595, 170]], { k: "shop", l: [603, 144, "REST + JWT", "start"] });
+    D.cbox(235, 170, 250, 84, "RAG · FastAPI :8200", ["tác tử ReAct, Jina CLIP v2", "phiên chat trong RAM, 1 giờ"], "rag");
+    D.cbox(20, 170, 170, 84, "Mô hình ngôn ngữ", ["dịch vụ ngoài, tùy chọn", "lỗi → câu mẫu"], "n", { dash: true });
+    D.ar([[585, 212], [485, 212]], { k: "shop", l: [535, 202, "POST /chat", "middle"] });
+    D.ar([[235, 212], [190, 212]], { k: "rag", l: [212, 202, "gọi", "middle"] });
+    D.cbox(235, 350, 250, 84, "Qdrant :6333", ["hm_products, hm_reviews", "hm_product_embeddings"], "data");
+    D.ar([[360, 254], [360, 350]], { k: "rag", both: true, l: [368, 306, "tìm vector, lấy đánh giá", "start"] });
+    D.cbox(20, 350, 170, 84, "Recommender :8100", ["tower + 7 nguồn + MLP", "CPU, nạp một lần"], "rec");
+    D.cbox(680, 350, 160, 84, "PostgreSQL 16", ["người dùng, sản phẩm", "giỏ, đơn, sở thích"], "data");
+    D.ar([[760, 254], [760, 350]], { k: "shop", both: true, l: [768, 306, "SQL", "start"] });
+    D.ar([[260, 254], [260, 300], [105, 300], [105, 350]], { k: "rag", l: [182, 291, "POST /recommend", "middle"] });
+    D.ar([[640, 254], [640, 470], [150, 470], [150, 434]], { k: "shop", l: [395, 462, "Dành cho bạn: POST /recommend (history + events)", "middle"] });
+    D.ar([[610, 254], [610, 392], [487, 392]], { k: "shop", l: [548, 384, "Tương tự", "middle"] });
+    D.cbox(20, 530, 170, 70, "Gói phục vụ", ["tower, xếp hạng, thống kê"], "data");
+    D.ar([[70, 434], [70, 530]], { k: "rec", l: [78, 506, "đọc lúc khởi động", "start"] });
+    D.t(330, 560, "Chỉ cổng 80/443 (Caddy) và SSH mở ra ngoài.", "start");
+    D.t(330, 578, "Mọi cổng khác chỉ nghe 127.0.0.1 trong mạng Docker.", "start");
+  })();
+
+  /* ---------- 2 · thành phần backend ---------- */
+  (function () {
+    var D = Dia("d14", 860, 580);
+    D.box(20, 30, 250, 84, "orders", ["checkout một giao dịch, FOR UPDATE", "dùng: cart, catalog, auth"], "shop");
+    D.box(305, 30, 250, 84, "recommendations", ["for-you, sản phẩm tương tự", "→ Qdrant · → dịch vụ gợi ý (HTTP)"], "rec");
+    D.box(590, 30, 250, 84, "chat", ["cổng /chat, lưu sự kiện và ghi chú", "→ dịch vụ RAG (HTTP)"], "rag");
+    D.box(20, 190, 250, 84, "cart", ["giỏ hàng, kiểm tra tồn kho", "dùng: catalog, auth"], "shop");
+    D.box(305, 190, 250, 84, "preferences", ["sự kiện, ghi chú, hồ sơ gu", "dùng: catalog (sku), auth"], "shop");
+    D.box(590, 190, 250, 84, "catalog", ["danh mục, sản phẩm, lọc, phân trang", "quản trị: thêm, sửa, ngừng bán"], "shop");
+    D.box(305, 350, 250, 74, "auth", ["đăng ký, đăng nhập, JWT", "current_user · admin_user · optional_user"], "shop");
+    D.box(20, 450, 820, 70, "core", ["config (biến môi trường), database (SQLAlchemy, PostgreSQL), security (bcrypt, JWT)", "được mọi gói dùng"], "data");
+    D.ar([[145, 114], [145, 190]], { k: "shop", l: [153, 156, "đơn từ giỏ", "start"] });
+    D.ar([[305, 72], [270, 72]], { k: "rec", l: [288, 62, "đơn", "middle"] });
+    D.ar([[590, 72], [555, 72]], { k: "rag", l: [573, 62, "dùng", "middle"] });
+    D.ar([[430, 114], [430, 190]], { k: "rec", l: [438, 156, "events", "start"] });
+    D.ar([[650, 114], [650, 150], [490, 150], [490, 190]], { k: "rag", l: [570, 142, "events, ghi chú", "middle"] });
+    D.ar([[790, 114], [790, 190]], { k: "rag", l: [798, 156, "sản phẩm", "start"] });
+    D.ar([[140, 274], [140, 312], [715, 312], [715, 274]], { k: "shop", l: [260, 304, "sản phẩm, tồn kho", "middle"] });
+    D.ar([[430, 274], [430, 350]], { k: "shop", l: [438, 338, "user_id", "start"] });
+    D.t(20, 560, "Chỉ hai gói chat và recommendations gọi dịch vụ ngoài; các gói còn lại chỉ nói chuyện với PostgreSQL.", "start");
+  })();
+
+  /* ---------- 3 · pipeline hệ gợi ý ---------- */
+  (function () {
+    var D = Dia("d3", 860, 520);
+    D.band(10, 10, 840, 196, "1 · Sinh ứng viên từ 7 nguồn (số món tối đa mỗi nguồn)", "rec");
+    var chips = [
+      [24, 42, "Tower + đang bán", "500", "đọc 30 món cuối + CLIP"],
+      [228, 42, "Bán chạy 7 ngày", "200", "trước mốc 16/09/2020"],
+      [432, 42, "Mua lại", "100", "khách đã mua, mới nhất trước"],
+      [636, 42, "Hàng mới", "100", "bán lần đầu ≤ 28 ngày"],
+      [24, 108, "Giống nội dung", "200", "ảnh + chữ CLIP gần lịch sử"],
+      [228, 108, "Phổ biến", "100", "bán nhiều toàn thời gian"],
+      [432, 108, "Chưa từng bán", "100", "chỉ có ảnh/chữ, qua CLIP"]
+    ];
+    chips.forEach(function (c) { D.box(c[0], c[1], 190, 56, c[2], [c[4]], "rec", { tag: c[3] }); });
+    D.t(646, 142, "Tổng tối đa 1.300 món", "start", "tl");
+    D.t(646, 160, "Đáp án của tuần dự đoán", "start", "tl");
+    D.t(646, 176, "không bao giờ được thêm vào.", "start", "tl");
+    D.ar([[109, 206], [109, 250]], { k: "rec", l: [117, 232, "gộp, bỏ trùng", "start"] });
+    D.box(24, 250, 170, 100, "Hợp nhất", ["≈ 1.000 món mỗi khách", "(thực tế 997–1.001)", "giữ thứ tự ưu tiên"], "rec");
+    D.box(234, 250, 190, 100, "17 đặc trưng", ["điểm tower, độ phổ biến,", "giống nội dung, quan hệ", "khách–món, giá"], "rec");
+    D.box(464, 250, 180, 100, "Xếp hạng lại · MLP", ["17 → 128 → 64 → 1", "chấm từng ứng viên,", "huấn luyện listwise"], "rec");
+    D.box(684, 250, 152, 170, "Sắp xếp và lọc", ["1 · xếp giảm dần", "2 · chèn món chưa", "    bán (tùy chọn)", "3 · bỏ món đã có", "4 · bỏ món ngoài", "    cửa hàng", "5 · lấy k món đầu"], "rec");
+    D.ar([[194, 300], [234, 300]], { k: "rec" });
+    D.ar([[424, 300], [464, 300]], { k: "rec", l: [444, 290, "điểm", "middle"] });
+    D.ar([[644, 300], [684, 300]], { k: "rec" });
+    D.box(24, 390, 610, 100, "Thống kê bán hàng, tính sẵn lúc khởi động", ["chỉ dùng giao dịch trước 16/09/2020 (đồng hồ cửa hàng): bán chạy 7 ngày, tuổi món, món mới", "độ ưa thích loại, bộ phận, màu của từng khách", "khách chưa có lịch sử vẫn được xếp (theo bán chạy 7 ngày)"], "data");
+    D.ar([[329, 390], [329, 350]], { k: "ink", l: [337, 372, "nuôi đặc trưng", "start"] });
+  })();
+
+  /* ---------- 4 · các lớp của RAG ---------- */
+  (function () {
+    var D = Dia("d2", 860, 706);
+    D.band(10, 10, 840, 100, "1 · Lớp HTTP · hm/apps/rag/app", "rag");
+    D.box(24, 40, 250, 60, "main.py", ["POST /chat · GET /health", "xóa phiên"], "rag");
+    D.box(290, 40, 260, 60, "images.py", ["giải mã ảnh base64", "giới hạn 8 MB"], "rag");
+    D.box(566, 40, 270, 60, "mapping.py · schemas.py", ["kiểm tra đầu vào (tin nhắn, k,", "số sự kiện); đổi sang ChatRequest"], "rag");
+    D.ar([[430, 110], [430, 140]], { k: "rag", l: [438, 130, "ChatRequest", "start"] });
+    D.band(10, 142, 840, 168, "2 · Điều phối · agent/orchestrator.py: ChatAgent.handle chọn đường cho mỗi lượt", "rag");
+    D.box(24, 172, 400, 126, "Đường ReAct (mặc định khi có LLM)", ["react/loop.py: Thought → Action → Observation", "react/prompts.py: lời nhắc, giao thức JSON", "react/tools.py: 8 công cụ bọc các hành động", "rag/context.py: kiểm chứng câu trả lời", "tối đa 5 lần gọi mô hình mỗi lượt"], "rag");
+    D.box(440, 172, 396, 126, "Đường luật (dự phòng)", ["intent/: bộ phân tích tiếng Việt + Anh", "(giá, màu, nhóm khách, số thứ tự)", "mô hình phân loại, chỉ khi luật trả unknown", "dùng khi: không có LLM, ReAct lỗi, nút bấm", "trả lời: AnswerGenerator hoặc câu mẫu"], "rag", { dash: true });
+    D.ar([[224, 310], [224, 338]], { k: "rag", l: [232, 330, "công cụ gọi hành động", "start"] });
+    D.ar([[638, 310], [638, 338]], { k: "rag", l: [646, 330, "gọi hành động", "start"] });
+    D.band(10, 340, 840, 90, "3 · Hành động · agent/actions/", "rag");
+    [["search.py", "tìm, tinh chỉnh"], ["recommend.py", "gợi ý theo lịch sử"], ["similar.py", "giống nội dung"], ["explain.py", "giải thích, so sánh"], ["feedback.py", "thích/ghét, quên"]].forEach(function (a, i) {
+      D.box(24 + i * 162, 370, 150, 52, a[0], [a[1]], "rag");
+    });
+    D.ar([[430, 430], [430, 456]], { k: "rag", l: [438, 450, "dùng chung", "start"] });
+    D.band(10, 458, 840, 112, "4 · Helper dùng chung · agent/", "rag");
+    D.box(24, 488, 160, 72, "personalization.py", ["hồ sơ gu → lịch sử,", "món loại, hạ điểm"], "rec");
+    D.box(196, 488, 160, 72, "preferences · notes", ["toán hồ sơ gu;", "ghi chú sở thích"], "rec");
+    D.box(368, 488, 150, 72, "answering.py", ["bằng chứng, lý do,", "gói phản hồi"], "rag");
+    D.box(530, 488, 150, 72, "filters · targets", ["câu → bộ lọc;", "“số 2” là món nào"], "rag");
+    D.box(692, 488, 144, 72, "session.py", ["phiên RAM: kết quả,", "pool, sự kiện"], "rag");
+    D.ar([[430, 570], [430, 596]], { k: "rag", l: [438, 590, "gọi dịch vụ", "start"] });
+    D.band(10, 598, 840, 96, "5 · Dịch vụ phụ thuộc · datn.retrieval, datn.rag", "data");
+    D.box(24, 628, 150, 56, "HybridSearcher", ["RRF, lọc payload"], "n");
+    D.box(186, 628, 150, 56, "JinaClipEncoder", ["mã hóa chữ, ảnh"], "n");
+    D.box(348, 628, 150, 56, "ReviewRetriever", ["đánh giá theo món"], "n");
+    D.box(510, 628, 160, 56, "RecommenderClient", ["POST /recommend"], "rec");
+    D.box(682, 628, 154, 56, "LLM client", ["thử lại, ngắt mạch"], "n", { dash: true });
+  })();
+
+  /* ---------- 5 · sơ đồ lớp ---------- */
+  (function () {
+    var D = Dia("d4", 860, 760);
+    function cls(x, y, w, name, rows, k) {
+      var h = 28 + rows.length * 15 + 8;
+      E("rect", { x: x, y: y, width: w, height: h, rx: 6, "class": "nd nd-" + (k || "n") }, D.g);
+      E("line", { x1: x, y1: y + 26, x2: x + w, y2: y + 26, stroke: "var(--line-strong)", "stroke-width": 1 }, D.g);
+      E("text", { x: x + w / 2, y: y + 18, "class": "t1 tc" }, D.g, name);
+      rows.forEach(function (r, i) { E("text", { x: x + 10, y: y + 43 + i * 15, "class": "t2 mono", style: "font-size:11px" }, D.g, r); });
+      return y + h;
+    }
+    var top = 50;
+    var b1 = cls(20, top, 250, "ChatAgent", ["searcher: HybridSearcher", "encoder: JinaClipEncoder", "reviews: ReviewRetriever", "recommender: RecommenderClient", "generator: AnswerGenerator", "llm: LLM · store: SessionStore", "handle(req) → ChatResponse", "personal(history)"], "rag");
+    var b2 = cls(20, b1 + 44, 250, "run_react()  ·  loop.py", ["MAX_STEPS = 5", "MAX_ACTIONS_PER_STEP = 3", "MAX_CORRECTIONS = 2", "build_messages(agent, session, req)", "check_grounding + alignment_issues"], "rag");
+    var b3 = cls(20, b2 + 44, 250, "Tool", ["name, signature, description", "run(ctx, args) → OBSERVATION", "TOOLS: 8 công cụ"], "rag");
+    cls(20, b3 + 44, 250, "ToolCtx", ["agent, session, req, lang", "display: ChatResponse", "display_ctx: EvidenceContext", "used: list[str]"], "rag");
+    D.ar([[145, b1], [145, b1 + 44]], { k: "rag", l: [153, b1 + 28, "gọi", "start"] });
+    D.ar([[145, b2], [145, b2 + 44]], { k: "rag", l: [153, b2 + 28, "chạy từng công cụ", "start"] });
+    D.ar([[145, b3], [145, b3 + 44]], { k: "rag", l: [153, b3 + 28, "truyền vào", "start"] });
+    var c1 = cls(310, top, 250, "Session", ["turns, notes, prefs", "last_results, candidate_pool", "events, pending_events", "neighbour_cache", "record(sku, kind)", "resolve(ordinals)"], "shop");
+    var c2 = cls(310, c1 + 40, 250, "Preferences", ["query, colors", "filters: SearchFilters"], "shop");
+    var c3 = cls(310, c2 + 40, 250, "SearchFilters", ["min_price, max_price, audiences", "colours, exclude_product_ids", "matches(payload) · to_qdrant()", "describe()"], "shop");
+    D.ar([[435, c1], [435, c1 + 40]], { k: "shop", l: [443, c1 + 26, "chứa", "start"] });
+    D.ar([[435, c2], [435, c2 + 40]], { k: "shop", l: [443, c2 + 26, "chứa", "start"] });
+    var c4 = cls(310, c3 + 50, 250, "PreferenceEvent", ["sku, kind, ts, event_id", "kind: view click like dislike"], "rec");
+    var c5 = cls(310, c4 + 50, 250, "PreferenceProfile", ["scores: dict[sku, float]", "from_events(events)", "positives() · negatives()"], "rec");
+    D.ar([[435, c4 + 50], [435, c4]], { k: "rec", l: [443, c4 + 32, "tính từ", "start"] });
+    cls(310, c5 + 30, 250, "TasteNote", ["note_id, text (≤ 160 ký tự)", "kind: style colour budget…"], "rec");
+    var d1 = cls(600, top, 250, "HybridSearcher", ["search(text_vec, image_vec, filters)", "similar(ids, filters)", "lexical_search(text) · popular()"], "n");
+    var d2 = cls(600, d1 + 30, 250, "EvidenceContext", ["products: list[ProductFact]", "reviews: dict[tag → review]", "render() · valid_tags()", "allowed_amounts()"], "n");
+    var d3 = cls(600, d2 + 30, 250, "LLM  ·  rag/llm.py", ["chat(messages) · complete()", "thử lại 2 lần, ngắt mạch 30 giây"], "n");
+    cls(600, d3 + 30, 250, "AnswerGenerator", ["generate(task, question,", "         ctx, fallback)", "dùng ở đường luật"], "n");
+    D.ar([[145, top], [145, 24], [725, 24], [725, top]], { k: "rag", l: [435, 18, "ChatAgent dùng: searcher, reviews, encoder, llm, generator", "middle"] });
+    D.t(20, 792, "ToolCtx giữ session và EvidenceContext của lượt; run_react kiểm tra câu trả lời theo EvidenceContext.", "start");
+    D.size(806);
+  })();
+
+
+/* ---------- 6 · tuần tự một lượt chat ---------- */
+  Seq("d5", 860,
+    [{ id: "web", t: "Web", s: "khách gõ", k: "shop" }, { id: "be", t: "Backend", s: "+ PostgreSQL", k: "shop" }, { id: "rag", t: "RAG", s: "harness", k: "rag" },
+     { id: "llm", t: "LLM", s: "mô hình ngôn ngữ", k: "n" }, { id: "qd", t: "Qdrant", s: "vector, đánh giá", k: "data" }, { id: "rec", t: "Recommender", s: "gợi ý", k: "rec" }],
+    [
+      { m: ["web", "be", "POST /chat + JWT"] },
+      { n: ["be", "đọc PostgreSQL: giỏ/đơn, sự kiện gu (90 ngày), ghi chú"], al: "l" },
+      { m: ["be", "rag", "message, history_skus, events, notes"] },
+      { n: ["rag", "dựng ngữ cảnh: hồ sơ gu, danh sách đang hiển thị"], al: "l" },
+      { open: "loop", label: "vòng lặp agentic, tối đa 5 lần gọi mô hình", span: ["rag", "rec"] },
+      { m: ["rag", "llm", "ngữ cảnh + hội thoại"] },
+      { m: ["llm", "rag", "Thought + Action: search_products(...)"], dash: true },
+      { m: ["rag", "qd", "tìm vector chữ + ảnh, lọc giá, màu"] },
+      { m: ["qd", "rag", "60 ứng viên (RRF)"], dash: true },
+      { open: "opt", label: "có lịch sử hoặc món đã thích", span: ["rag", "rec"] },
+      { m: ["rag", "rec", "POST /recommend (history)"] },
+      { m: ["rec", "rag", "xếp hạng của mô hình"], dash: true },
+      { close: true },
+      { n: ["rag", "+0,6/(60 + hạng); loại món ẩn, hạ điểm láng giềng"], al: "l" },
+      { m: ["rag", "qd", "lấy đánh giá của các món đứng đầu"] },
+      { m: ["qd", "rag", "đánh giá [R#]"], dash: true },
+      { m: ["rag", "llm", "OBSERVATION: sản phẩm [P#], đánh giá [R#]"] },
+      { m: ["llm", "rag", "final: reply, suggestions"], dash: true },
+      { close: true },
+      { n: ["rag", "kiểm chứng: trích dẫn, số tiền, đường dẫn, mã khớp tên"], al: "l" },
+      { open: "alt", label: "không đạt, tối đa 2 lần", span: ["rag", "llm"] },
+      { m: ["rag", "llm", "viết lại, kèm danh sách lỗi"] },
+      { m: ["llm", "rag", "reply mới"], dash: true },
+      { els: "vẫn sai" },
+      { n: ["rag", "câu mẫu dựng từ dữ liệu (answer_source = template)"], al: "l" },
+      { close: true },
+      { m: ["rag", "be", "reply, products, events và ghi chú mới"], dash: true },
+      { n: ["be", "lưu sự kiện, ghi chú; đọc giá, tồn kho hiện tại"], al: "l" },
+      { m: ["be", "web", "câu trả lời + thẻ sản phẩm"], dash: true }
+    ], { m: 74, hw: 112 });
+
+  /* ---------- 7 · chọn đường ---------- */
+  (function () {
+    var D = Dia("d9", 860, 640);
+    D.cbox(330, 16, 200, 44, "POST /chat tới RAG", [], "rag");
+    D.ar([[430, 60], [430, 84]], { k: "rag" });
+    D.dm(430, 132, 300, 96, ["Có tin nhắn hoặc ảnh,", "và không phải nút bấm?"], "rag");
+    D.ar([[280, 132], [60, 132], [60, 330]], { k: "rag", l: [170, 122, "không (nút bấm)", "middle"] });
+    D.ar([[430, 180], [430, 208]], { k: "rag", l: [438, 200, "có", "start"] });
+    D.dm(430, 262, 300, 96, ["Có LLM và", "chế độ là react?"], "rag");
+    D.ar([[280, 262], [150, 262], [150, 330]], { k: "rag", l: [215, 252, "không", "middle"] });
+    D.ar([[430, 310], [430, 340]], { k: "rag", l: [438, 330, "có", "start"] });
+    D.box(20, 330, 250, 140, "Đường luật", ["parse_intent: giá, màu, nhóm", "khách, số thứ tự (VI + EN)", "luật trả unknown → mô hình", "phân loại (nếu có)", "chạy một trong 8 hành động", "trả lời: AnswerGenerator", "hoặc câu mẫu"], "rag", { dash: true });
+    D.box(300, 340, 260, 100, "Đường ReAct · run_react()", ["Thought → Action → Observation", "tối đa 5 lần gọi mô hình", "kiểm chứng, viết lại, câu mẫu"], "rag");
+    D.ar([[430, 440], [430, 466]], { k: "rag" });
+    D.dm(430, 512, 250, 92, ["ReAct trả lời được?", "(LLM sẵn sàng, đúng giao thức)"], "rag");
+    D.ar([[555, 512], [600, 512]], { k: "rag", l: [578, 502, "có", "middle"] });
+    D.cbox(600, 482, 240, 60, "Phản hồi", ["meta.agent = react"], "rag");
+    D.ar([[305, 512], [200, 512], [200, 470]], { k: "rag", l: [252, 502, "không", "middle"] });
+    D.t(250, 530, "rules_fallback", "middle", "tm");
+    D.cbox(20, 548, 250, 56, "Phản hồi", ["meta.agent = rules hoặc rules_fallback"], "rag");
+    D.ar([[100, 470], [100, 548]], { k: "rag" });
+    D.t(300, 586, "Nút bấm (giải thích, so sánh, lưu, ẩn, quên) gửi thẳng mã sản phẩm nên không qua mô hình.", "start");
+  })();
+
+  /* ---------- 8 · kiểm chứng ---------- */
+  (function () {
+    var D = Dia("d8", 860, 640);
+    D.cbox(300, 14, 260, 44, "Câu trả lời cuối của LLM", ["final.reply"], "rag");
+    D.ar([[430, 58], [430, 86]], { k: "rag" });
+    D.box(150, 88, 560, 118, "Kiểm chứng bằng mã, không dùng mô hình", ["1 · mã [P#], [R#.#] tồn tại và đúng dạng", "2 · số tiền khớp giá, hiệu hai giá, hoặc ngưỡng khách nêu (sai số 1,5% hoặc 1.000₫)", "3 · đường dẫn, tên miền có trong dữ liệu (chặn chèn lệnh)", "4 · mã trích dẫn khớp tên sản phẩm trong câu", "5 · có trích dẫn khi lượt này hiển thị sản phẩm"], "rag");
+    D.ar([[430, 206], [430, 262]], { k: "rag" });
+    D.dm(430, 310, 210, 96, ["Có vi phạm?"], "rag");
+    D.ar([[535, 310], [640, 310]], { k: "rag", l: [588, 300, "không", "middle"] });
+    D.cbox(640, 280, 200, 60, "Gửi cho khách", ["answer_source = llm"], "rag");
+    D.ar([[430, 358], [430, 398]], { k: "rag", l: [438, 384, "có", "start"] });
+    D.dm(430, 450, 260, 100, ["Đã viết lại dưới 2 lần", "và còn bước?"], "rag");
+    D.ar([[300, 450], [230, 450]], { k: "rag", l: [265, 440, "có", "middle"] });
+    D.cbox(20, 418, 210, 64, "Đưa danh sách lỗi cho LLM", ["yêu cầu viết lại final"], "rag");
+    D.ar([[125, 418], [125, 160], [150, 160]], { k: "rag", l: [132, 300, "kiểm chứng lại", "start"] });
+    D.ar([[430, 500], [430, 536]], { k: "rag", l: [438, 524, "không", "start"] });
+    D.cbox(280, 538, 300, 66, "Câu trả lời mẫu dựng từ dữ liệu", ["template_search", "answer_source = template"], "shop");
+    D.ar([[580, 571], [740, 571], [740, 340]], { k: "rag" });
+    D.box(20, 520, 230, 84, "Đường luật", ["AnswerGenerator: thử lại 1 lần", "(nhiệt độ 0), rồi dùng câu mẫu"], "rag", { dash: true });
+    D.size(630);
+  })();
+
+  /* ---------- 9 · bộ nhớ gu ---------- */
+  (function () {
+    var D = Dia("d11", 860, 570);
+    D.t(20, 24, "Nguồn sự kiện", "start", "t1");
+    D.cbox(20, 40, 220, 72, "Giao diện web", ["Lưu · Ẩn · Hoàn tác", "mở chi tiết (view)"], "shop");
+    D.cbox(20, 130, 220, 72, "Chat (tác tử ReAct)", ["save_feedback: thích, không thích", "remember: ghi chú về gu"], "rag");
+    D.cbox(20, 220, 220, 72, "Khách vãng lai", ["sự kiện và ghi chú chỉ sống", "trong phiên RAM (1 giờ)"], "n", { dash: true });
+    D.box(340, 40, 230, 188, "PostgreSQL", ["preference_events", "  user, product, kind, ts,", "  event_id (duy nhất), source", "taste_notes", "  user, note_id, text, kind", "nạp: 90 ngày, ≤ 300 + 100 sự kiện,", "≤ 20 ghi chú; khách xóa được"], "data");
+    D.ar([[240, 76], [340, 76]], { k: "shop", l: [290, 66, "events", "middle"] });
+    D.ar([[240, 166], [340, 166]], { k: "rag", l: [290, 156, "events, notes", "middle"] });
+    D.t(20, 316, "qua backend: POST /me/preferences/events; câu trả lời của RAG mang events, notes mới", "start");
+    D.cbox(650, 40, 200, 104, "Dịch vụ RAG (chat)", ["PreferenceProfile", "tích cực → lịch sử Tower", "tiêu cực → loại, hạ điểm", "ghi chú → lời nhắc"], "rag");
+    D.cbox(650, 170, 200, 86, "Dịch vụ gợi ý (trang chủ)", ["PreferenceProfile", "tích cực → history", "tiêu cực → loại"], "rec");
+    D.ar([[570, 92], [650, 92]], { k: "rag", l: [610, 82, "mỗi lượt chat", "middle"] });
+    D.ar([[570, 212], [650, 212]], { k: "rec", l: [610, 202, "khi tải trang", "middle"] });
+    D.band(10, 350, 840, 130, "Bộ nhớ ngắn hạn · RAM của dịch vụ RAG (hết hạn sau 1 giờ, tối đa 2.000 phiên)", "off");
+    D.box(24, 384, 190, 84, "Kết quả đang hiển thị", ["để hiểu “cái số 2”,", "“rẻ hơn mấy cái này”"], "off");
+    D.box(226, 384, 190, 84, "Nhóm 60 ứng viên", ["dùng lại khi tinh chỉnh", "(đường luật)"], "off");
+    D.box(428, 384, 190, 84, "Sự kiện, ghi chú phiên", ["khách đăng nhập: bản ở", "PostgreSQL là bản chuẩn"], "off");
+    D.box(630, 384, 206, 84, "Cache láng giềng", ["của các món bị không thích", "(để hạ điểm nhanh)"], "off");
+    D.t(20, 512, "Mất khi dịch vụ RAG khởi động lại; gu đã lưu ở PostgreSQL thì còn.", "start");
+    D.t(20, 530, "Khách xem và xóa gu qua GET, DELETE /me/preferences (từng món hoặc tất cả).", "start");
+    D.size(548);
+  })();
+
+  /* ---------- 10 · phối hợp chatbot ↔ hệ gợi ý ---------- */
+  (function () {
+    var D = Dia("d6", 860, 700);
+    D.box(230, 14, 400, 74, "PostgreSQL (backend)", ["preference_events: thích, ẩn, xem (90 ngày)", "taste_notes: ghi chú sở thích (≤ 20)"], "data");
+    D.band(10, 130, 410, 440, "Đường chat · RAG dựng hồ sơ gu", "rag");
+    D.band(440, 130, 410, 440, "Đường “Dành cho bạn” · dịch vụ gợi ý dựng hồ sơ gu", "rec");
+    D.ar([[290, 88], [290, 130]], { k: "rag", l: [298, 114, "events + notes", "start"] });
+    D.ar([[570, 88], [570, 130]], { k: "rec", l: [578, 114, "events", "start"] });
+    var L = [
+      [166, 54, "1 · Backend gửi POST /chat", ["history_skus (giỏ, đơn) + events + notes"]],
+      [236, 54, "2 · RAG dựng PreferenceProfile", ["thích, quan tâm → tích cực; không thích → tiêu cực"]],
+      [306, 70, "3 · Quyết định ở phía RAG", ["tích cực → lịch sử User Tower (≤ 30 món)", "tiêu cực → loại, hạ điểm láng giềng"]],
+      [390, 70, "4 · POST /recommend", ["chỉ gửi history đã trộn,", "không gửi events"]],
+      [480, 70, "5 · Dùng điểm của mô hình", ["cộng 0,6/(60 + hạng) vào điểm tìm kiếm", "lỗi → bỏ phần cộng điểm"]]
+    ];
+    var R = [
+      [166, 54, "1 · Backend gọi khi tải trang chủ", ["giỏ hoặc 3 đơn gần nhất (≤ 5 món) + events"]],
+      [236, 54, "2 · POST /recommend", ["gửi history và events thô"]],
+      [306, 70, "3 · Dịch vụ gợi ý dựng hồ sơ gu", ["cùng lớp mã với đường chat", "thích, quan tâm → tích cực; không thích → tiêu cực"]],
+      [390, 70, "4 · Quyết định ở dịch vụ gợi ý", ["tích cực → history; không thích → loại", "(không bao giờ xuất hiện trong kết quả)"]],
+      [480, 70, "5 · Dùng điểm của mô hình", ["làm thứ tự chính; backend bỏ món đã có", "lỗi hoặc thiếu → mỗi danh mục một món"]]
+    ];
+    L.forEach(function (s, i) {
+      D.box(26, s[0], 378, s[1], s[2], s[3], "rag", i === 1 ? { tag: "PreferenceProfile" } : {});
+      if (i < L.length - 1) D.ar([[215, s[0] + s[1]], [215, L[i + 1][0]]], { k: "rag" });
+    });
+    R.forEach(function (s, i) {
+      D.box(456, s[0], 378, s[1], s[2], s[3], "rec", i === 2 ? { tag: "PreferenceProfile" } : {});
+      if (i < R.length - 1) D.ar([[645, s[0] + s[1]], [645, R[i + 1][0]]], { k: "rec" });
+    });
+    D.cbox(100, 596, 660, 76, "Cùng một lớp PreferenceProfile (agent/preferences.py)", ["trọng số theo loại sự kiện, nửa đời 30 ngày, ngưỡng ±0,25", "thích, không thích, mua ghi đè mọi sự kiện cũ hơn của cùng sản phẩm"], "n");
+    D.size(690);
+  })();
+
+  /* ---------- 11 · tuần tự Dành cho bạn ---------- */
+  Seq("d7", 860,
+    [{ id: "web", t: "Web", s: "trang chủ", k: "shop" }, { id: "be", t: "Backend", s: "recommendations", k: "shop" }, { id: "db", t: "PostgreSQL", s: "", k: "data" }, { id: "rec", t: "Recommender", s: "gợi ý", k: "rec" }],
+    [
+      { m: ["web", "be", "GET /recommendations/for-you"] },
+      { m: ["be", "db", "giỏ hoặc 3 đơn gần nhất (≤ 5 món); sự kiện gu"] },
+      { m: ["db", "be", "history_skus, events"], dash: true },
+      { m: ["be", "rec", "POST /recommend {history, events, k}"] },
+      { n: ["rec", "dựng hồ sơ gu: tích cực vào history, không thích bị loại"], al: "r" },
+      { n: ["rec", "User Tower → 7 nguồn → MLP → bỏ món đã có, ngoài shop"], al: "r" },
+      { open: "alt", label: "dịch vụ gợi ý trả kết quả", span: ["be", "rec"] },
+      { m: ["rec", "be", "mã H&M + điểm (history_used, excluded)"], dash: true },
+      { m: ["be", "db", "lấy món đang bán; bỏ món đã có, đã lưu hoặc ẩn"] },
+      { els: "lỗi hoặc không đạt đủ số món" },
+      { m: ["be", "db", "bổ sung mỗi danh mục một sản phẩm"] },
+      { close: true },
+      { m: ["be", "web", "danh sách kèm điểm"], dash: true }
+    ], { m: 80, hw: 130 });
+
+  /* ---------- 12 · ERD ---------- */
+  (function () {
+    var D = Dia("d15", 860, 800);
+    function tbl(x, y, w, name, rows, k) {
+      var h = 28 + rows.length * 16 + 6;
+      E("rect", { x: x, y: y, width: w, height: h, rx: 6, "class": "nd nd-" + (k || "n") }, D.g);
+      E("rect", { x: x, y: y, width: w, height: 24, rx: 6, fill: "var(--data-bg)", stroke: "none" }, D.g);
+      E("line", { x1: x, y1: y + 24, x2: x + w, y2: y + 24, stroke: "var(--line-strong)", "stroke-width": 1 }, D.g);
+      E("text", { x: x + 10, y: y + 17, "class": "t1" }, D.g, name);
+      rows.forEach(function (r, i) {
+        E("text", { x: x + 10, y: y + 41 + i * 16, "class": "t2 mono", style: "font-size:11px" }, D.g, r[0]);
+        E("text", { x: x + w - 8, y: y + 41 + i * 16, "class": "tm", "text-anchor": "end" }, D.g, r[1]);
+      });
+      return h;
+    }
+    tbl(20, 20, 210, "carts", [["id", "PK"], ["user_id", "FK, duy nhất"]], "shop");
+    tbl(330, 20, 220, "users", [["id", "PK"], ["email", "UK"], ["password_hash", "bcrypt"], ["full_name", ""], ["is_admin", ""], ["created_at", ""]], "shop");
+    tbl(640, 20, 210, "taste_notes", [["id", "PK"], ["user_id", "FK"], ["note_id", "duy nhất/user"], ["text", "≤ 200 ký tự"], ["kind", ""], ["ts", ""]], "rec");
+    tbl(20, 200, 210, "cart_items", [["id", "PK"], ["cart_id", "FK"], ["product_id", "FK"], ["quantity", ""]], "shop");
+    tbl(330, 200, 220, "orders", [["id", "PK"], ["user_id", "FK"], ["status", "PENDING…"], ["shipping_address", ""], ["total_amount", ""], ["created_at", ""]], "shop");
+    tbl(640, 200, 210, "preference_events", [["id", "PK"], ["user_id", "FK"], ["product_id", "FK"], ["event_id", "duy nhất/user"], ["kind", "view click like…"], ["ts", "giây Unix"], ["source", "web, chat"]], "rec");
+    tbl(330, 390, 220, "order_items", [["id", "PK"], ["order_id", "FK"], ["product_id", "FK"], ["product_name", "chụp lại"], ["unit_price", "chụp lại"], ["quantity", ""]], "shop");
+    tbl(330, 570, 220, "products", [["id", "PK = hàng i+1"], ["sku", "UK, article_id"], ["name", ""], ["description", ""], ["price", "VND"], ["stock_quantity", ""], ["image_url", ""], ["category_id", "FK"], ["is_active", ""], ["audience", "women, men…"], ["attributes", "JSON"], ["created_at", ""]], "shop");
+    tbl(640, 690, 210, "categories", [["id", "PK"], ["name", "UK"], ["slug", "UK"]], "shop");
+    function card(x, y, s, a) { E("text", { x: x, y: y, "class": "tm lbl", "text-anchor": a || "middle" }, D.g, s); }
+    D.ar([[330, 60], [230, 60]], { nohead: true }); card(318, 52, "1"); card(246, 52, "0..1");
+    D.ar([[550, 60], [640, 60]], { nohead: true }); card(562, 52, "1"); card(628, 52, "N");
+    D.ar([[440, 150], [440, 200]], { nohead: true }); card(452, 166, "1", "start"); card(452, 194, "N", "start");
+    D.ar([[550, 120], [595, 120], [595, 260], [640, 260]], { nohead: true }); card(562, 112, "1"); card(628, 252, "N");
+    D.ar([[125, 84], [125, 200]], { nohead: true }); card(137, 100, "1", "start"); card(137, 192, "N", "start");
+    D.ar([[440, 332], [440, 390]], { nohead: true }); card(452, 350, "1", "start"); card(452, 382, "N", "start");
+    D.ar([[440, 520], [440, 570]], { nohead: true }); card(452, 534, "N", "start"); card(452, 562, "1", "start");
+    D.ar([[125, 296], [125, 700], [330, 700]], { nohead: true }); card(137, 312, "N", "start"); card(318, 692, "1");
+    D.ar([[745, 346], [745, 640], [550, 640]], { nohead: true }); card(757, 364, "N", "start"); card(562, 632, "1");
+    D.ar([[550, 730], [640, 730]], { nohead: true }); card(562, 722, "N"); card(628, 722, "1");
+    D.size(800);
+  })();
+
+  /* ---------- 13 · chuỗi dựng dữ liệu ---------- */
+  (function () {
+    var D = Dia("d16", 860, 640);
+    D.band(10, 10, 840, 200, "Kaggle · notebook (GPU T4), hm/notebooks", "off");
+    [["00 · Dữ liệu", "chia theo thời gian"], ["01 · Nhúng CLIP", "ảnh + chữ, 512 chiều"], ["02 · User Tower", "retrieval, luật phục vụ"], ["03 · Xếp hạng lại", "MLP listwise, đánh giá"], ["04 · Gói phục vụ", "xuất tệp cho máy chủ"]].forEach(function (n, i) {
+      D.box(24 + i * 168, 40, 140, 56, n[0], [n[1]], "off");
+      if (i < 4) D.ar([[164 + i * 168, 68], [192 + i * 168, 68]], { k: "off" });
+    });
+    D.box(24, 116, 640, 80, "Notebook 05–12: phân tích, không vào gói phục vụ", ["05 LightGBM · 06 MLP · 07 Set-Transformer · 08 DCN-v2 · 09 so sánh", "10 nghiên cứu MLP · 11 đóng góp ID, chữ, ảnh · 12 so sánh theo mẫu"], "off", { dash: true });
+    D.box(400, 250, 436, 76, "data/hm/serving/", ["tower.pt · bộ xếp hạng (MLP) · items.parquet", "text/image_embeddings.npy · item_daily_counts.parquet (≈ 0,5 GB)"], "data");
+    D.ar([[766, 96], [766, 250]], { k: "off", l: [758, 228, "export_serving_bundle.py,", "end"], l2: [758, 244, "tar + ssh lên máy ảo", "end"] });
+    D.cbox(24, 250, 300, 64, "Recommender", ["đọc gói phục vụ lúc khởi động"], "rec");
+    D.ar([[400, 288], [324, 288]], { k: "rec", l: [362, 278, "đọc", "middle"] });
+    D.band(10, 360, 840, 258, "Trên máy ảo · chạy một lần bằng image datn-tools, mã trong hm/src/datn", "shop");
+    var cmd = [
+      ["1 · catalog build-hm", ["chọn món bán được (có ảnh),", "chuẩn hóa giá, gán danh mục", "và nhóm khách"]],
+      ["2 · catalog import-hm", ["nạp sản phẩm vào PostgreSQL,", "vector vào", "hm_product_embeddings"]],
+      ["3 · index-products", ["dựng hm_products từ", "PostgreSQL + embeddings;", "kiểm tra product_id = hàng + 1"]],
+      ["4 · index-reviews", ["nạp hm_reviews; ghi", "review_count, avg_rating", "lên hm_products"]]
+    ];
+    cmd.forEach(function (c, i) {
+      D.box(24 + i * 206, 400, 186, 100, c[0], c[1], "shop");
+      if (i < 3) D.ar([[210 + i * 206, 450], [230 + i * 206, 450]], { k: "shop" });
+    });
+    D.ar([[440, 326], [440, 345], [117, 345], [117, 400]], { k: "ink", l: [280, 338, "gói phục vụ + ảnh", "middle"] });
+    D.box(642, 530, 186, 70, "mock-candidates,", ["mock-build: mượn đánh giá", "Amazon, gắn vào món gần nhất"], "off");
+    D.ar([[735, 530], [735, 500]], { k: "off" });
+    D.cbox(24, 530, 590, 70, "Kết quả: PostgreSQL (sản phẩm) + 3 collection Qdrant", ["lệnh 3 cần PostgreSQL đã nạp; lệnh 4 cần hm_products đã có"], "data");
+    D.size(630);
+  })();
+
+  /* ---------- 14 · triển khai ---------- */
+  (function () {
+    var D = Dia("d12", 860, 660);
+    D.cbox(20, 76, 180, 70, "Khách hàng", ["trình duyệt"], "n");
+    D.cbox(20, 190, 180, 100, "Máy phát triển", ["Windows, Git Bash", "vm.sh start | stop | tunnel", "chạy test, dựng image"], "n");
+    D.cbox(20, 340, 180, 90, "Kaggle (GPU T4)", ["notebook 00 → 04", "tạo gói phục vụ ≈ 0,5 GB"], "off");
+    D.band(290, 14, 560, 634, "", "data");
+    D.t(304, 36, "VM Azure · koreacentral · Standard_B2as_v2 · 2 vCPU, 8 GB, không GPU", "start", "t1");
+    D.t(304, 54, "tự tắt 22:00 giờ Việt Nam; vm.sh stop giải phóng máy để ngừng tính tiền", "start", "tl");
+    D.cbox(310, 76, 180, 70, "caddy", ["80, 443 (mở ra ngoài)", "128 MB"], "shop");
+    D.ar([[200, 111], [310, 111]], { k: "ink", l: [255, 101, "HTTPS", "middle"] });
+    D.ar([[200, 240], [290, 240]], { k: "ink", l: [245, 222, "SSH", "middle"], l2: [245, 258, "(giới hạn IP)", "middle"] });
+    D.ar([[200, 385], [290, 385]], { k: "off", dash: true, l: [245, 375, "tar + ssh", "middle"] });
+    D.band(300, 176, 540, 300, "", "shop");
+    E("text", { x: 520, y: 197, "class": "tb tb-shop" }, D.g, "Mạng Docker datn_default");
+    D.cbox(316, 212, 164, 70, "web", ["Next.js :3000", "512 MB"], "shop");
+    D.cbox(492, 212, 164, 70, "backend", ["FastAPI :8000", "512 MB"], "shop");
+    D.cbox(668, 212, 164, 70, "rag", ["profile ai · :8200", "5 GB, tắt swap"], "rag");
+    D.cbox(316, 320, 164, 70, "postgres 16", ["127.0.0.1:5432", "512 MB"], "data");
+    D.cbox(492, 320, 164, 70, "qdrant 1.12", ["127.0.0.1:6333", "768 MB"], "data");
+    D.cbox(668, 320, 164, 70, "recommender", ["profile ai · :8100", "1,4 GB (≈ 550 MB thực)"], "rec");
+    D.ar([[400, 146], [400, 212]], { k: "shop", l: [408, 168, "reverse proxy", "start"] });
+    D.ar([[480, 247], [492, 247]], { k: "shop" });
+    D.ar([[656, 247], [668, 247]], { k: "shop" });
+    D.cbox(316, 410, 164, 56, "volume PostgreSQL", ["backend_postgres_data"], "data");
+    D.cbox(492, 410, 164, 56, "volume Qdrant", ["backend_qdrant_data"], "data");
+    D.cbox(668, 410, 164, 56, "./data/hm/serving (ro)", ["gói phục vụ"], "data");
+    D.ar([[398, 390], [398, 410]], { k: "ink" });
+    D.ar([[574, 390], [574, 410]], { k: "ink" });
+    D.ar([[750, 390], [750, 410]], { k: "ink" });
+    D.cbox(492, 500, 164, 56, "./data/hm/images (ro)", ["ảnh sản phẩm (backend)"], "data");
+    D.cbox(668, 500, 164, 56, "./data/hf_cache", ["cache Jina (rag)"], "data");
+    D.t(304, 590, "Chỉ cổng 80/443 (Caddy) và SSH mở ra Internet; mọi cổng khác chỉ nghe 127.0.0.1.", "start");
+    D.t(304, 610, "RAG gọi ra ngoài: nhà cung cấp mô hình ngôn ngữ (HTTPS, khóa trong .env) và", "start");
+    D.t(304, 628, "Hugging Face (lần đầu tải Jina CLIP v2, ≈ 1,7 GB). RAG ≈ 2,5 GB khi ổn định, đỉnh ≈ 4,4 GB lúc nạp.", "start");
+  })();
+
+
+/* ---------- 15 · xác thực ---------- */
+  Seq("d13", 860,
+    [{ id: "br", t: "Trình duyệt", s: "localStorage", k: "n" }, { id: "wb", t: "Web", s: "route /api/*", k: "shop" }, { id: "be", t: "Backend", s: "FastAPI", k: "shop" }, { id: "db", t: "PostgreSQL", s: "", k: "data" }],
+    [
+      { m: ["br", "wb", "POST /api/auth/login {email, mật khẩu}"] },
+      { m: ["wb", "be", "chuyển tiếp POST /auth/login"] },
+      { m: ["be", "db", "tìm người dùng theo email"] },
+      { n: ["be", "so khớp mật khẩu với bcrypt; ký JWT HS256 (sub = mã, hết hạn 60 phút)"], al: "r" },
+      { m: ["be", "br", "access_token"], dash: true },
+      { n: ["br", "lưu token ở localStorage"], al: "l" },
+      { gap: 6 },
+      { open: "loop", label: "mỗi lần gọi API cần đăng nhập", span: ["br", "db"] },
+      { m: ["br", "wb", "GET /api/orders · Authorization: Bearer token"] },
+      { m: ["wb", "be", "chuyển tiếp nguyên tiêu đề"] },
+      { n: ["be", "current_user: giải mã token, đọc người dùng"], al: "r" },
+      { open: "alt", label: "token hợp lệ", span: ["be", "db"] },
+      { m: ["be", "db", "đọc đơn của chính người dùng"] },
+      { els: "token thiếu, sai hoặc hết hạn" },
+      { m: ["be", "br", "401 Unauthorized"], dash: true },
+      { close: true },
+      { close: true },
+      { n: ["be", "điểm cuối quản trị (PATCH /orders/{id}/status): admin_user, không phải admin → 403"], x: 430 }
+    ], { m: 80, hw: 130 });
+
+  /* ---------- mục lục ---------- */
+  var toc = document.getElementById("toc");
+  Array.prototype.forEach.call(document.querySelectorAll("section h2"), function (h) {
+    var li = document.createElement("li"), a = document.createElement("a");
+    a.href = "#" + h.parentNode.id; a.textContent = h.textContent; li.appendChild(a); toc.appendChild(li);
+  });
+})();
+</script>

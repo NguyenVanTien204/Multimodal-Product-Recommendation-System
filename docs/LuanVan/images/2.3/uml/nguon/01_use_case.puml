@@ -1,0 +1,48 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+left to right direction
+
+actor "Khách vãng lai" as G
+actor "Khách đã\nđăng nhập" as U
+actor "Quản trị viên" as A
+actor "Mô hình ngôn ngữ\n«hệ thống ngoài»" as L
+
+rectangle "Hệ thống ShopSense" {
+  usecase "UC01. Duyệt và lọc danh mục" as UC01
+  usecase "UC02. Xem chi tiết,\nsản phẩm tương tự" as UC02
+  usecase "UC03. Chat tìm sản phẩm\n(chữ, ảnh)" as UC03
+  usecase "UC04. Tinh chỉnh kết quả" as UC04
+  usecase "UC05. Hỏi lý do,\nxem bằng chứng" as UC05
+  usecase "UC06. So sánh sản phẩm" as UC06
+  usecase "UC14. Sinh câu trả lời\ncó trích dẫn" as UC14
+  usecase "UC08. Xem gợi ý\n“Dành cho bạn”" as UC08
+  usecase "UC11. Đăng ký, đăng nhập" as UC11
+  usecase "UC07. Lưu / Ẩn sản phẩm" as UC07
+  usecase "UC09. Đặt hàng" as UC09
+  usecase "UC10. Xem đơn của mình" as UC10
+  usecase "UC12. Quản lý danh mục,\nsản phẩm" as UC12
+  usecase "UC13. Cập nhật trạng thái đơn" as UC13
+}
+
+U -|> G
+
+G -- UC01
+G -- UC02
+G -- UC03
+G -- UC05
+G -- UC06
+G -- UC08
+G -- UC11
+U -- UC07
+U -- UC09
+U -- UC10
+A -- UC12
+A -- UC13
+
+UC04 .> UC03 : <<extend>>
+UC03 ..> UC14 : <<include>>
+UC05 ..> UC14 : <<include>>
+UC06 ..> UC14 : <<include>>
+UC14 -- L
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+!include style.puml
+hide footbox
+skinparam ParticipantPadding 14
+
+actor "Khách" as K
+participant "Chatbot\n(dịch vụ RAG)" as C
+participant "Backend\ncửa hàng" as B
+database "PostgreSQL" as P
+participant "Dịch vụ\ngợi ý" as R
+
+== 1. Ghi: phản hồi của khách trở thành sự kiện sở thích ==
+K -> C : Thích hoặc loại một sản phẩm\n(bấm nút hoặc nói "loại cái số 4")
+C -> C : Tạo sự kiện thích / không thích\ncập nhật hồ sơ sở thích của phiên
+C --> B : Câu trả lời + sự kiện mới
+B -> P : Lưu sự kiện (preference_events)
+opt khách nói về gu bền vững ("mình thích tối giản")
+  C --> B : Ghi chú gu
+  B -> P : Lưu ghi chú (taste_notes)
+end
+
+== 2. Dùng ở chatbot: các lượt sau, kể cả phiên sau ==
+K -> B : Tin nhắn mới
+B -> P : Nạp sự kiện (90 ngày) và ghi chú
+B -> C : Tin nhắn + giỏ hàng, đơn gần nhất,\nsự kiện, ghi chú
+C -> R : Lịch sử = đã mua + đã thích\nloại bỏ các món đã loại
+R --> C : Thứ hạng cá nhân hóa
+C --> B : Gợi ý không chứa món đã loại,\nmón gần món đã loại bị hạ điểm
+B --> K : Câu trả lời + sản phẩm
+
+== 3. Dùng ở trang chủ "Dành cho bạn": cùng một bộ nhớ ==
+K -> B : Mở trang chủ
+B -> P : Nạp sự kiện (không dùng ghi chú)
+B -> R : Lịch sử (giỏ, đơn) + sự kiện
+R -> R : Món đã thích được tính như món\ntrong giỏ; món đã loại bị chặn
+R --> B : Danh sách gợi ý
+B --> K : Khối "Dành cho bạn"
+@enduml

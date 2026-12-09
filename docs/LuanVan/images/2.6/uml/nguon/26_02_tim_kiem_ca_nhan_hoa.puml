@@ -1,0 +1,37 @@
+@startuml
+!include style.puml
+
+start
+:Nhận truy vấn (chữ và/hoặc ảnh), bộ lọc của phiên
+và danh sách sản phẩm khách đã loại;
+
+partition "1. Ứng viên theo nghĩa" {
+  fork
+    :Tìm trên vector văn bản
+    trọng số 1,0 (truy vấn chữ) hoặc 0,6 (truy vấn ảnh)
+    tối đa 100 sản phẩm;
+  fork again
+    :Tìm trên vector ảnh
+    trọng số 0,8 (truy vấn chữ) hoặc 1,0 (truy vấn ảnh)
+    tối đa 100 sản phẩm;
+  end fork
+  :Hợp nhất RRF: điểm = Σ trọng số / (60 + hạng)
+  Giữ nhóm 60 ứng viên đầu;
+}
+
+partition "2. Điều chỉnh theo từng khách" {
+  if (Khách có lịch sử mua hoặc món đã thích?) then (có)
+    :Cộng 0,6 / (60 + hạng của mô hình gợi ý);
+  else (không)
+  endif
+  :Hạ điểm các sản phẩm gần món khách không thích;
+}
+
+:Chọn Top-k kèm đánh giá của đúng các sản phẩm đó;
+stop
+
+note right
+  Chỉ ở đường luật (dự phòng): tinh chỉnh dùng lại
+  nhóm 60 ứng viên nếu bộ lọc chỉ chặt hơn.
+end note
+@enduml

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-17
+
+- `hm/` is now the self-contained project root: `docker-compose.yml`, `.env`, `.env.example`, `.dockerignore`, `pyproject.toml` and the run-time data moved from the repo root into `hm/` (`data/hm` -> `hm/data/hm`, plus `data/artifacts/{hm,rag_eval}`, `data/rag`, run logs -> `hm/data/logs`). All commands (pytest, scripts, docker compose, `deploy/azure/vm.sh`) now run from `hm/`.
+- `hm/pyproject.toml` builds only `datn` (`src/datn`; dropped the unused duckdb/psutil/PyYAML and Amazon/Coveo extras); the Amazon/Coveo package got its own `legacy/pyproject.toml`. Dockerfiles use `COPY src`/`apps/...` with `hm/` as build context; scripts' `ROOT` is now `hm/`. Removed the stale `hm/apps/backend/docker-compose.yml`. Root `README.md` slimmed to an index; the Amazon pipeline text moved to `legacy/README.md`, the RAG quick start to `hm/README.md`.
+- `hm/data/hm/...` keeps the same name, so the Azure VM `~/datn/data` needs no migration; the VM source layout changes (see `hm/deploy/azure/README.md`) and was not deployed/tested. Entries below keep their original paths on purpose.
+
 ## 2026-10-06
 
 - Restructured the repository by dataset: all H&M-system code moved under `hm/` (`apps/`, `src/datn/`, `notebooks/`, `scripts/`, `configs/`, `tests/`, `docs/`, `reports/`, `checkpoints/`, `deploy/azure/`); Amazon/Coveo code moved under `legacy/` (package renamed `datn_legacy`: `data`, `features`, `experiments`, `recommenders/{user_tower,reranker,coveo}`). Old-to-new path table: `hm/README.md`. Moves done with `git mv` (history preserved).

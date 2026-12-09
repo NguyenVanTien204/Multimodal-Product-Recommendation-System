@@ -1,0 +1,32 @@
+@startuml
+!include style.puml
+
+start
+:Nhận tin nhắn, ảnh hoặc thao tác nút bấm;
+if (Là nút bấm trên giao diện?) then (có)
+  :Chạy thẳng hành động tương ứng;
+else (không)
+  if (Mô hình ngôn ngữ sẵn sàng\nvà tuân thủ giao thức?) then (có)
+    repeat
+      :Suy nghĩ và chọn công cụ (Thought, Action);
+      :Thực thi công cụ, nhận kết quả (Observation);
+    repeat while (Cần thêm thông tin và\nchưa hết số bước tối đa?) is (có) not (không)
+    :Mô hình viết câu trả lời;
+    :Kiểm chứng câu trả lời bằng mã;
+    if (Đạt?) then (đạt)
+    else (không đạt)
+      :Yêu cầu mô hình viết lại kèm danh sách lỗi
+(tối đa 2 lần);
+      if (Viết lại đạt?) then (đạt)
+      else (vẫn không đạt)
+        :Dùng câu trả lời mẫu dựng từ dữ liệu;
+      endif
+    endif
+  else (không)
+    :Bộ định tuyến theo luật chọn hành động;
+    :Dựng câu trả lời mẫu từ dữ liệu;
+  endif
+endif
+:Trả câu trả lời và thẻ sản phẩm cho backend;
+stop
+@enduml

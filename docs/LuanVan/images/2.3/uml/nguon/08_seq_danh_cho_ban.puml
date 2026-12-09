@@ -1,0 +1,31 @@
+@startuml
+!include style.puml
+hide footbox
+autonumber "<b>0"
+
+actor "Khách" as K
+participant "Giao diện web" as W
+participant "Backend" as B
+database "PostgreSQL" as P
+participant "Dịch vụ gợi ý" as G
+
+K -> W : Mở trang chủ
+W -> B : GET /recommendations/for-you
+activate B
+B -> P : Đọc giỏ hoặc 3 đơn gần nhất (tối đa 5 món)\nvà sự kiện sở thích
+P --> B : Lịch sử, sự kiện
+B -> G : POST /recommend (lịch sử + sự kiện)
+activate G
+alt dịch vụ gợi ý trả lời đủ
+  G --> B : Danh sách đã xếp hạng
+else lỗi hoặc trả thiếu
+  G --> B : Lỗi / danh sách thiếu
+  B -> P : Bổ sung mỗi danh mục một sản phẩm
+end
+deactivate G
+B -> P : Lấy các sản phẩm đang bán, bỏ món khách đã có
+P --> B : Sản phẩm
+B --> W : Danh sách "Dành cho bạn"
+deactivate B
+W --> K : Hiển thị khối gợi ý
+@enduml

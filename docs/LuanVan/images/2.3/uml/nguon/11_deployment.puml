@@ -1,0 +1,42 @@
+@startuml
+!include style.puml
+!pragma layout smetana
+left to right direction
+skinparam nodesep 40
+skinparam ranksep 55
+
+node "Máy khách\n«device»" as Client {
+  component "Trình duyệt" as Browser
+}
+
+node "Máy ảo Azure\n«device»" as VM {
+  node "Docker Compose\n«execution environment»" as Docker {
+    node "caddy\n«container»" as caddy
+    node "web\n«container»" as web
+    node "backend\n«container»" as backend
+    node "postgres\n«container»" as postgres
+    node "qdrant\n«container»" as qdrant
+    node "Nhóm container AI (profile ai)" as AI {
+      node "rag\n«container»" as rag
+      node "recommender\n«container»" as rec
+    }
+  }
+  database "Volume\nPostgreSQL" as vpg
+  database "Volume\nQdrant" as vqd
+}
+
+node "Nhà cung cấp\nmô hình ngôn ngữ\n«hệ thống ngoài»" as LLM
+
+Browser --> caddy : HTTPS
+caddy --> web : HTTP
+web --> backend : REST (JWT)
+backend --> postgres : SQL
+backend --> qdrant : HTTP
+backend --> rag : HTTP
+backend --> rec : HTTP
+rag --> rec : HTTP
+rag --> qdrant : HTTP
+rag --> LLM : HTTPS
+postgres --> vpg
+qdrant --> vqd
+@enduml

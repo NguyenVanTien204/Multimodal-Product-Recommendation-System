@@ -1,0 +1,35 @@
+@startuml
+!include style.puml
+
+start
+:Nhận lịch sử mua và sự kiện sở thích của khách;
+:Dựng hồ sơ gu (món thích, món không thích);
+fork
+  :Điểm cao nhất\ntheo User Tower;
+fork again
+  :Bán chạy\ngần đây;
+fork again
+  :Mua lại;
+fork again
+  :Hàng mới\nra mắt;
+fork again
+  :Giống nội dung\nhoặc hình ảnh;
+fork again
+  :Phổ biến\ntoàn thời gian;
+fork again
+  :Chưa từng bán\n(cold-start);
+end fork
+:Hợp nhất, bỏ trùng\n(khoảng 1.000 ứng viên mỗi khách);
+:Tính đặc trưng cho từng cặp (khách, ứng viên);
+:Bộ xếp hạng lại MLP chấm điểm;
+:Sắp xếp theo điểm;
+:Bỏ món đã mua và món không thích;
+:Trả danh sách Top-K;
+stop
+
+note right
+  Khách chưa có lịch sử vẫn được xếp hạng:
+  các nguồn dựa trên lịch sử rỗng,
+  kết quả chủ yếu là bán chạy 7 ngày gần nhất.
+end note
+@enduml
